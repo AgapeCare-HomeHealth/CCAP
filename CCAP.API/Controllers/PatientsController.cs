@@ -92,6 +92,7 @@ public sealed class PatientsController : ControllerBase
         [FromQuery] string sortBy = "Name",
         [FromQuery] bool sortDescending = false,
         [FromQuery] Guid? assignedCoordinatorId = null,
+        [FromQuery] string? episode = null,
         CancellationToken cancellationToken = default)
     {
         var currentUserId = await ResolveCurrentUserIdAsync(cancellationToken);
@@ -103,7 +104,7 @@ public sealed class PatientsController : ControllerBase
 
         return Ok(await _sender.Send(
             new GetPatientsQuery(pageNumber, pageSize, search, status, clinicianId,
-                assignedUserId, sortBy, sortDescending),
+                assignedUserId, sortBy, sortDescending, episode),
             cancellationToken));
     }
 

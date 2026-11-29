@@ -236,7 +236,18 @@ public sealed class GetPatientWorkflowQueryHandler
             });
         }
 
-        foreach (var task in patient.Tasks.Where(x => x.CompletedAt.HasValue))
+        // Compliance completion synchronizes its paired task to Completed.
+        // The compliance record already represents that same user action in
+        // the timeline, so omit those mirrored task events and keep unrelated
+        // task completions visible.
+        var complianceTaskTitles = PatientComplianceTaskCatalog.Items.Keys
+            .Select(PatientComplianceTaskCatalog.TaskTitle)
+            .Append("Verify Insurance")
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var task in patient.Tasks.Where(x =>
+                     x.CompletedAt.HasValue &&
+                     !complianceTaskTitles.Contains(x.Title)))
         {
             timelineEvents.Add(new PatientTimelineEventResponseDto
             {

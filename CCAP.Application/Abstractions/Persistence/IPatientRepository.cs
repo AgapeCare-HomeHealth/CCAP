@@ -28,6 +28,7 @@ public interface IPatientRepository
         int pageSize,
         string? search,
         string? status,
+        string? episode,
         Guid? clinicianId,
         Guid? assignedUserId,
         string sortBy,

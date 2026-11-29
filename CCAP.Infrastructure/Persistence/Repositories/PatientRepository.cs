@@ -102,6 +102,7 @@ public sealed class PatientRepository : IPatientRepository
         int pageSize,
         string? search,
         string? status,
+        string? episode,
         Guid? clinicianId,
         Guid? assignedUserId,
         string sortBy,
@@ -152,7 +153,7 @@ public sealed class PatientRepository : IPatientRepository
                 || x.SecondaryCoordinatorId == assignedUserId.Value
                 || x.BackupCoordinatorId == assignedUserId.Value);
 
-        query = sortBy.ToLowerInvariant() switch
+        var orderedQuery = sortBy.ToLowerInvariant() switch
         {
             "mrn" => sortDescending ? query.OrderByDescending(x => x.MRN) : query.OrderBy(x => x.MRN),
             "status" => sortDescending ? query.OrderByDescending(x => x.Status) : query.OrderBy(x => x.Status),
@@ -161,9 +162,73 @@ public sealed class PatientRepository : IPatientRepository
             _ => sortDescending ? query.OrderByDescending(x => x.LastName).ThenByDescending(x => x.FirstName) : query.OrderBy(x => x.LastName).ThenBy(x => x.FirstName)
         };
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var items = await query.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+        if (!string.IsNullOrWhiteSpace(episode))
+        {
+            // Episode depends on the latest recertification stored in workflow
+            // JSON, so filter the already narrowed patient set before paging.
+            var matchingPatients = (await orderedQuery.ToListAsync(cancellationToken))
+                .Where(x => MatchesEpisode(x, episode.Trim()))
+                .ToList();
+
+            return (matchingPatients.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList(), matchingPatients.Count);
+        }
+
+        var totalCount = await orderedQuery.CountAsync(cancellationToken);
+        var items = await orderedQuery.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
         return (items, totalCount);
+    }
+
+    private static bool MatchesEpisode(Patient patient, string episode)
+    {
+        var latestRecertDate = GetLatestRecertDate(patient);
+        DateOnly? latestTifOrRocDate = new DateOnly?[] { patient.TifDate, patient.RocDate }.Max();
+        var isRecert = latestRecertDate.HasValue &&
+            (!latestTifOrRocDate.HasValue || latestRecertDate.Value > latestTifOrRocDate.Value);
+
+        if (string.Equals(episode, "RECERT", StringComparison.OrdinalIgnoreCase))
+            return isRecert;
+        if (isRecert)
+            return false;
+
+        if (string.Equals(episode, "TIF", StringComparison.OrdinalIgnoreCase))
+            return patient.TifDate.HasValue && !patient.RocDate.HasValue;
+        if (string.Equals(episode, "ROC", StringComparison.OrdinalIgnoreCase))
+            return patient.RocDate.HasValue;
+
+        return false;
+    }
+
+    private static DateOnly? GetLatestRecertDate(Patient patient)
+    {
+        var dates = new List<DateOnly>();
+        if (patient.RecertDate.HasValue)
+            dates.Add(patient.RecertDate.Value);
+
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(patient.RecertificationRecordsJson);
+            if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var record in document.RootElement.EnumerateArray())
+                {
+                    foreach (var property in record.EnumerateObject())
+                    {
+                        if (string.Equals(property.Name, "ReceivedDate", StringComparison.OrdinalIgnoreCase) &&
+                            property.Value.ValueKind == System.Text.Json.JsonValueKind.String &&
+                            DateOnly.TryParse(property.Value.GetString(), out var receivedDate))
+                        {
+                            dates.Add(receivedDate);
+                        }
+                    }
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Keep the legacy single-date value if a historical JSON payload is invalid.
+        }
+
+        return dates.Count == 0 ? null : dates.Max();
     }
 
     public Task<List<Patient>> GetAllAsync(

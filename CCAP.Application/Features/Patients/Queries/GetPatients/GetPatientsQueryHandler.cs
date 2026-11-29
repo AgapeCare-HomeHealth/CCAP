@@ -24,7 +24,7 @@ public sealed class GetPatientsQueryHandler
         var sortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "Name" : request.SortBy.Trim();
 
         var (patients, totalCount) = await _patients.GetPagedAsync(
-            pageNumber, pageSize, search, status, request.ClinicianId, request.AssignedUserId,
+            pageNumber, pageSize, search, status, request.Episode, request.ClinicianId, request.AssignedUserId,
             sortBy, request.SortDescending, cancellationToken);
 
         var items = patients.Select(x => new PatientListItemDto(
