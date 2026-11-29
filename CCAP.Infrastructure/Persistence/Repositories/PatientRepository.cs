@@ -195,17 +195,7 @@ public sealed class PatientRepository : IPatientRepository
         if (string.Equals(episode, "ROC", StringComparison.OrdinalIgnoreCase))
             return patient.RocDate.HasValue;
         if (string.Equals(episode, "SOC", StringComparison.OrdinalIgnoreCase))
-        {
-            var socRequirementCodes = new[]
-            {
-                "DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED",
-                "OASIS_SOC_COMPLETE", "AVS_RECEIVED"
-            };
-            var socIsComplete = socRequirementCodes.All(code => patient.ComplianceRecords.Any(record =>
-                record.IsCompleted && string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
-
-            return patient.Status == CCAP.Domain.Enums.PatientStatus.Active && !socIsComplete;
-        }
+            return patient.Status == CCAP.Domain.Enums.PatientStatus.Active;
 
         return false;
     }

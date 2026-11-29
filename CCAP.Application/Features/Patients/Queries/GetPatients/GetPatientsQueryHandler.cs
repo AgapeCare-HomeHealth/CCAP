@@ -95,9 +95,6 @@ public sealed class GetPatientsQueryHandler
         if (patient.RocDate.HasValue)
             return "ROC";
 
-        var socInProgress = patient.Status == CCAP.Domain.Enums.PatientStatus.Active &&
-            !PatientWorkflowStageRules.IsGroupComplete(patient, patient.ComplianceRecords, PatientWorkflowStageRules.Soc);
-
-        return socInProgress ? "SOC" : string.Empty;
+        return patient.Status == CCAP.Domain.Enums.PatientStatus.Active ? "SOC" : string.Empty;
     }
 }
