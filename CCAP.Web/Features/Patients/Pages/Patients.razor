@@ -30,7 +30,7 @@
     }
     else
     {
-        <PatientTable Patients="PatientList" />
+        <PatientTable Patients="PatientList" ShowInternalNotes="true" ShowMrn="false" ShowAssignedPrimaryCC="false" />
         <div class="patient-pagination d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
     <div class="pagination-info">
         Showing @StartItem to @EndItem of @(Result?.TotalCount ?? 0) patients

@@ -89,8 +89,8 @@ public sealed class PatientsController : ControllerBase
         [FromQuery] string? search = null,
         [FromQuery] string? status = null,
         [FromQuery] Guid? clinicianId = null,
-        [FromQuery] string sortBy = "Name",
-        [FromQuery] bool sortDescending = false,
+        [FromQuery] string sortBy = "ReferralDate",
+        [FromQuery] bool sortDescending = true,
         [FromQuery] Guid? assignedCoordinatorId = null,
         [FromQuery] string? episode = null,
         CancellationToken cancellationToken = default)

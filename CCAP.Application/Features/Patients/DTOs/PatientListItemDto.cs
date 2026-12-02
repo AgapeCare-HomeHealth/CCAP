@@ -15,4 +15,5 @@ public sealed record PatientListItemDto(
     DateOnly? SocDate,
     DateOnly? RocDate,
     DateOnly? RecertDate,
-    DateOnly? TifDate);
+    DateOnly? TifDate,
+    string InternalNotes);

@@ -21,7 +21,7 @@ public sealed class GetPatientsQueryHandler
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
         var search = string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim();
         var status = string.IsNullOrWhiteSpace(request.Status) ? null : request.Status.Trim();
-        var sortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "Name" : request.SortBy.Trim();
+        var sortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "ReferralDate" : request.SortBy.Trim();
 
         var (patients, totalCount) = await _patients.GetPagedAsync(
             pageNumber, pageSize, search, status, request.Episode, request.ClinicianId, request.AssignedUserId,
@@ -45,7 +45,10 @@ public sealed class GetPatientsQueryHandler
             x.SocDate,
             x.RocDate,
             GetLatestRecertDate(x),
-            x.TifDate)).ToList();
+            x.TifDate,
+            x.Referrals.OrderByDescending(referral => referral.ReferralDate)
+                .Select(referral => referral.InternalNotes)
+                .FirstOrDefault() ?? string.Empty)).ToList();
 
         return new PagedResult<PatientListItemDto>
         {

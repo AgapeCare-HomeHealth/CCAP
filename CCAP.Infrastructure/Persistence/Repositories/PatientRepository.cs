@@ -114,6 +114,7 @@ public sealed class PatientRepository : IPatientRepository
             .Include(x => x.Coordinator)
             .Include(x => x.SecondaryCoordinator)
             .Include(x => x.BackupCoordinator)
+            .Include(x => x.Referrals)
             .Include(x => x.ComplianceRecords)
             .AsNoTracking()
             .AsQueryable();
@@ -155,6 +156,9 @@ public sealed class PatientRepository : IPatientRepository
 
         var orderedQuery = sortBy.ToLowerInvariant() switch
         {
+            "referraldate" or "dateadded" => sortDescending
+                ? query.OrderByDescending(x => x.Referrals.Select(referral => (DateTime?)referral.ReferralDate).Max()).ThenBy(x => x.PatientId)
+                : query.OrderBy(x => x.Referrals.Select(referral => (DateTime?)referral.ReferralDate).Max()).ThenBy(x => x.PatientId),
             "mrn" => sortDescending ? query.OrderByDescending(x => x.MRN) : query.OrderBy(x => x.MRN),
             "status" => sortDescending ? query.OrderByDescending(x => x.Status) : query.OrderBy(x => x.Status),
             "diagnosis" => sortDescending ? query.OrderByDescending(x => x.PrimaryDiagnosis) : query.OrderBy(x => x.PrimaryDiagnosis),
@@ -184,6 +188,8 @@ public sealed class PatientRepository : IPatientRepository
         DateOnly? latestTifOrRocDate = new DateOnly?[] { patient.TifDate, patient.RocDate }.Max();
         var isRecert = latestRecertDate.HasValue &&
             (!latestTifOrRocDate.HasValue || latestRecertDate.Value > latestTifOrRocDate.Value);
+        var isTif = patient.TifDate.HasValue && !patient.RocDate.HasValue;
+        var isRoc = patient.RocDate.HasValue;
 
         if (string.Equals(episode, "RECERT", StringComparison.OrdinalIgnoreCase))
             return isRecert;
@@ -191,11 +197,11 @@ public sealed class PatientRepository : IPatientRepository
             return false;
 
         if (string.Equals(episode, "TIF", StringComparison.OrdinalIgnoreCase))
-            return patient.TifDate.HasValue && !patient.RocDate.HasValue;
+            return isTif;
         if (string.Equals(episode, "ROC", StringComparison.OrdinalIgnoreCase))
-            return patient.RocDate.HasValue;
+            return isRoc;
         if (string.Equals(episode, "SOC", StringComparison.OrdinalIgnoreCase))
-            return patient.Status == CCAP.Domain.Enums.PatientStatus.Active;
+            return patient.Status == CCAP.Domain.Enums.PatientStatus.Active && !isRecert && !isTif && !isRoc;
 
         return false;
     }

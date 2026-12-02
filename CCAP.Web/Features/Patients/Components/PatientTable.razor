@@ -9,12 +9,13 @@
             <tr>
 
                 <th>Patient</th>
-                <th>MRN</th>
+                @if (ShowMrn) { <th>MRN</th> }
                 <th>Status</th>
                 <th>Episode</th>
+                @if (ShowInternalNotes) { <th>Notes/Remarks</th> }
                 <th>Primary Diagnosis</th>
                 <th>Assigned Clinician</th>
-                <th>Assigned Primary CC</th>
+                @if (ShowAssignedPrimaryCC) { <th>Assigned Primary CC</th> }
 
             </tr>
 
@@ -36,7 +37,7 @@
                             }
                         </td>
 
-                        <td>@patient.MRN</td>
+                        @if (ShowMrn) { <td>@patient.MRN</td> }
 
                         <td>
                             <PatientStatusBadge Status="@patient.Status" />
@@ -53,12 +54,18 @@
                             }
                         </td>
 
+                        @if (ShowInternalNotes)
+                        {
+                            <td class="internal-note-cell" title="@patient.InternalNotes">
+                                @(string.IsNullOrWhiteSpace(patient.InternalNotes) ? "—" : patient.InternalNotes)
+                            </td>
+                        }
+
                         <td>@patient.PrimaryDiagnosis</td>
 
                         <td>@patient.AssignedClinician</td>
 
-                        <td>@patient.AssignedPrimaryCC</td>
-
+                        @if (ShowAssignedPrimaryCC) { <td>@patient.AssignedPrimaryCC</td> }
 
 
                     </tr>
@@ -68,7 +75,7 @@
             {
                 <tr>
 
-                    <td colspan="7"
+                    <td colspan="@(7 - (ShowMrn ? 0 : 1) - (ShowAssignedPrimaryCC ? 0 : 1) + (ShowInternalNotes ? 1 : 0))"
                         class="text-center py-5">
 
                         No data available.
@@ -88,6 +95,15 @@
 
     [Parameter]
     public List<PatientListItem> Patients { get; set; } = [];
+
+    [Parameter]
+    public bool ShowInternalNotes { get; set; }
+
+    [Parameter]
+    public bool ShowMrn { get; set; } = true;
+
+    [Parameter]
+    public bool ShowAssignedPrimaryCC { get; set; } = true;
 
     private static string GetEpisodeBadgeClass(string episode) => episode.ToUpperInvariant() switch
     {

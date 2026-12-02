@@ -17,4 +17,5 @@ public class PatientListItem
     public DateOnly? RocDate { get; set; }
     public DateOnly? RecertDate { get; set; }
     public DateOnly? TifDate { get; set; }
+    public string InternalNotes { get; set; } = string.Empty;
 }

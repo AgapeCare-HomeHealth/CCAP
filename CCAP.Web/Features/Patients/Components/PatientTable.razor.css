@@ -88,6 +88,13 @@
     background:#f5fdf7;
 }
 
+.internal-note-cell {
+    min-width: 220px;
+    max-width: 360px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 600px) {
     .patient-table th,
     .patient-table td {
