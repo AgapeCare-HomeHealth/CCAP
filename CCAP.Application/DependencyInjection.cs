@@ -20,6 +20,7 @@ using CCAP.Application.Features.Patients.Commands.CompleteSoc;
 using CCAP.Application.Features.Patients.Commands.ScheduleSoc;
 using CCAP.Application.Features.Patients.Commands.UpdateInsurance;
 using CCAP.Application.Features.Patients.Commands.UpdatePatient;
+using CCAP.Application.Features.Patients.Commands.UpdatePatientRemark;
 using CCAP.Application.Features.Patients.Commands.UpdateWorkflowDetails;
 using CCAP.Application.Features.Patients.Commands.CompleteTask;
 using CCAP.Application.Features.Referrals.Commands.CreateReferralIntake;
@@ -146,6 +147,7 @@ public static class DependencyInjection
         services.AddTransient<IRequestValidator<ScheduleSocCommand>, ScheduleSocCommandValidator>();
         services.AddTransient<IRequestValidator<UpdateInsuranceCommand>, UpdateInsuranceCommandValidator>();
         services.AddTransient<IRequestValidator<UpdatePatientCommand>, UpdatePatientCommandValidator>();
+        services.AddTransient<IRequestValidator<UpdatePatientRemarkCommand>, UpdatePatientRemarkCommandValidator>();
         services.AddTransient<IRequestValidator<UpdateWorkflowDetailsCommand>, UpdateWorkflowDetailsCommandValidator>();
         services.AddTransient<IRequestValidator<CompleteTaskCommand>, CompleteTaskCommandValidator>();
 
