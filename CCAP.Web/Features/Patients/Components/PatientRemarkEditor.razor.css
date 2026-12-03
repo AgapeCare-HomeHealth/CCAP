@@ -1,0 +1,77 @@
+.patient-remark-editor {
+    min-width: 240px;
+}
+
+.patient-remark-read-state {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.patient-remark-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.patient-remark-edit-button {
+    display: inline-flex;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: #1d6f64;
+    font-size: 18px;
+}
+
+.patient-remark-edit-button:hover,
+.patient-remark-edit-button:focus-visible {
+    background: #f0f8f6;
+}
+
+.patient-remark-label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.patient-remark-input {
+    min-height: 84px;
+    font-size: 16px;
+}
+
+.patient-remark-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.patient-remark-save-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 96px;
+    min-height: 44px;
+    font-size: 16px;
+}
+
+.patient-remark-status,
+.patient-remark-error {
+    display: block;
+    margin-top: 6px;
+    font-size: 14px;
+}
+
+.patient-remark-status {
+    color: #176b45;
+}
+
+.patient-remark-error {
+    color: #a4262c;
+}

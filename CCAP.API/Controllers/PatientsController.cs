@@ -10,6 +10,7 @@ using CCAP.Application.Features.Patients.Commands.ScheduleSoc;
 using CCAP.Application.Features.Patients.Commands.UpdateInsurance;
 using CCAP.Application.Features.Patients.Commands.CompleteInsuranceVerification;
 using CCAP.Application.Features.Patients.Commands.UpdatePatient;
+using CCAP.Application.Features.Patients.Commands.UpdatePatientRemark;
 using CCAP.Application.Features.Patients.Commands.UpdateWorkflowDetails;
 using CCAP.Application.Features.Patients.Queries.GetPatientCareManagement;
 using CCAP.Application.Features.Patients.Queries.GetPatientAuditLog;
@@ -326,6 +327,27 @@ public sealed class PatientsController : ControllerBase
                 request.PhysicianFax, request.PhysicianNpi, request.PcosRegistered, request.PrimaryDiagnosis,
                 request.SecondaryDiagnosis, request.ReferralNotes, request.VisitPriority, request.CaseStatus,
                 request.InternalNotes, request.PrimaryCoordinatorId, request.SecondaryCoordinatorId, request.BackupCoordinatorId, User.IsInRole("Administrator"), currentUserId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{patientId:guid}/remark")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> UpdatePatientRemark(
+        Guid patientId,
+        [FromBody] UpdatePatientRemarkRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!await CanAccessPatientAsync(patientId, cancellationToken))
+            return NotFound();
+
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue)
+            return Unauthorized();
+
+        await _sender.Send(
+            new UpdatePatientRemarkCommand(patientId, request.Remark, userId.Value),
+            cancellationToken);
+
         return NoContent();
     }
 

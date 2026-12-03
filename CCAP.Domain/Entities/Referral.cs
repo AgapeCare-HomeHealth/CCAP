@@ -310,6 +310,11 @@ public sealed class Referral
         InternalNotes = Normalize(internalNotes);
     }
 
+    public void UpdateInternalNotes(string? internalNotes)
+    {
+        InternalNotes = Normalize(internalNotes);
+    }
+
     public void UpdateTrackerDetails(
         string? postedOn, string? trackerStatus, DateOnly? estimatedDischargeDate,
         string? primaryInsurance, string? source, string? secondCoordinatorCall,

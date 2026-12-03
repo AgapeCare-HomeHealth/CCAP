@@ -1,65 +1,154 @@
 @using CCAP.Web.Features.Patients.Models
-<div class="toolbar-card">
- <div class="row g-3 align-items-end">
-  <div class="col-lg-4"><label class="toolbar-label">Search</label><div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" value="@SearchText" @onchange="SearchChanged" placeholder="Search name, MRN, diagnosis..." aria-describedby="patient-search-help" /></div><small id="patient-search-help" class="text-muted">Enter a search, then select Apply.</small></div>
-  @if (!HideEpisodeFilter) { <div class="col-md-3 col-lg-2"><label class="toolbar-label">Episode</label><select class="form-select" @bind="DraftFilter.Episode"><option value="">All Episodes</option><option value="RECERT">Recert</option><option value="TIF">TIF</option><option value="ROC">ROC</option><option value="SOC">SOC</option></select></div> }
-  @if (ShowCareCoordinatorFilter) { <div class="col-md-3 col-lg-3"><label class="toolbar-label">Care Coordinator</label><select class="form-select" @bind="DraftFilter.AssignedCoordinatorId"><option value="">All Care Coordinators</option>@foreach (var coordinator in CareCoordinators) { <option value="@coordinator.UserId">@coordinator.FullName</option> }</select></div> }
-  <div class="col-md-3 col-lg-2"><label class="toolbar-label">Sort By</label><select class="form-select" @bind="DraftFilter.SortBy"><option value="ReferralDate">Referral Date</option><option value="Name">Name</option><option value="Status">Status</option><option value="Diagnosis">Diagnosis</option><option value="Clinician">Clinician</option></select></div>
-  <div class="col-md-3 col-lg-2"><label class="toolbar-label">Direction</label><select class="form-select" @bind="DraftFilter.SortDescending"><option value="false">Ascending</option><option value="true">Descending</option></select></div>
-  <div class="col-md-3 col-lg-2 d-flex gap-2"><button class="btn btn-primary flex-fill" @onclick="Apply">Apply</button><button class="btn btn-outline-secondary" @onclick="Clear">Clear</button></div>
- </div>
-</div>
-@code {
- [Parameter] public PatientListQuery Filter { get; set; } = new();
- [Parameter] public EventCallback<PatientListQuery> OnFilter { get; set; }
- [Parameter] public bool HideEpisodeFilter { get; set; }
- [Parameter] public bool ShowCareCoordinatorFilter { get; set; }
- [Parameter] public List<CCAP.Web.Features.Admin.Users.Models.UserDto> CareCoordinators { get; set; } = [];
- private string SearchText = string.Empty;
- private PatientListQuery DraftFilter = new();
- private PatientListQuery? _lastAppliedFilter;
- protected override void OnParametersSet()
- {
-     if (ReferenceEquals(Filter, _lastAppliedFilter))
-         return;
 
-     _lastAppliedFilter = Filter;
-     SearchText = Filter.Search ?? string.Empty;
-     DraftFilter = new PatientListQuery
-     {
-         Search = Filter.Search ?? string.Empty,
-         Status = Filter.Status ?? string.Empty,
-         Episode = Filter.Episode ?? string.Empty,
-         ClinicianId = Filter.ClinicianId,
-         AssignedCoordinatorId = Filter.AssignedCoordinatorId,
-         SortBy = Filter.SortBy ?? "ReferralDate",
-         SortDescending = Filter.SortDescending
-     };
- }
- private void SearchChanged(ChangeEventArgs e) => SearchText = e.Value?.ToString() ?? string.Empty;
- private Task Apply()
- {
-     var applied = new PatientListQuery
-     {
-         Search = SearchText.Trim(),
-         Status = Filter.Status,
-         Episode = HideEpisodeFilter ? Filter.Episode : DraftFilter.Episode,
-         ClinicianId = DraftFilter.ClinicianId,
-         AssignedCoordinatorId = DraftFilter.AssignedCoordinatorId,
-         SortBy = DraftFilter.SortBy,
-         SortDescending = DraftFilter.SortDescending
-     };
-     return OnFilter.InvokeAsync(applied);
- }
- private async Task Clear()
- {
-     DraftFilter = new();
-     SearchText = string.Empty;
-     var cleared = new PatientListQuery
-     {
-         Status = Filter.Status,
-         Episode = HideEpisodeFilter ? Filter.Episode : string.Empty
-     };
-     await OnFilter.InvokeAsync(cleared);
- }
+<section class="patient-filter-card" aria-label="Patient filters">
+    <div class="patient-filter-heading">
+        <div>
+            <h3>Find a patient</h3>
+            <p>Search or choose a filter, then select Apply filters.</p>
+        </div>
+    </div>
+
+    <div class="patient-filter-grid">
+        <div class="patient-filter-field patient-search-field">
+            <label for="patient-search">Search patients</label>
+            <div class="patient-search-input">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input id="patient-search"
+                       class="form-control"
+                       type="search"
+                       value="@SearchText"
+                       @oninput="SearchChanged"
+                       placeholder="Name, Remarks, or Diagnosis"
+                       aria-describedby="patient-search-help" />
+            </div>
+            <small id="patient-search-help">For example, enter a patient name or diagnosis.</small>
+        </div>
+
+        @if (!HideEpisodeFilter)
+        {
+            <div class="patient-filter-field">
+                <label for="patient-episode">Episode</label>
+                <select id="patient-episode" class="form-select" @bind="DraftFilter.Episode">
+                    <option value="">All episodes</option>
+                    <option value="RECERT">RECERT</option>
+                    <option value="TIF">TIF</option>
+                    <option value="ROC">ROC</option>
+                    <option value="SOC">SOC</option>
+                </select>
+            </div>
+        }
+
+        @if (ShowCareCoordinatorFilter)
+        {
+            <div class="patient-filter-field">
+                <label for="patient-coordinator">Care coordinator</label>
+                <select id="patient-coordinator" class="form-select" @bind="DraftFilter.AssignedCoordinatorId">
+                    <option value="">All care coordinators</option>
+                    @foreach (var coordinator in CareCoordinators)
+                    {
+                        <option value="@coordinator.UserId">@coordinator.FullName</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <div class="patient-filter-field">
+            <label for="patient-sort">Sort patients by</label>
+            <select id="patient-sort" class="form-select" value="@SortSelection" @onchange="SortChanged">
+                <option value="ReferralDate|true">Most recent referral</option>
+                <option value="ReferralDate|false">Oldest referral</option>
+                <option value="Name|false">Patient name (A to Z)</option>
+                <option value="Name|true">Patient name (Z to A)</option>
+                <option value="Status|false">Status (A to Z)</option>
+                <option value="Status|true">Status (Z to A)</option>
+                <option value="Diagnosis|false">Diagnosis (A to Z)</option>
+                <option value="Diagnosis|true">Diagnosis (Z to A)</option>
+                <option value="Clinician|false">Clinician (A to Z)</option>
+                <option value="Clinician|true">Clinician (Z to A)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="patient-filter-actions">
+        <button type="button" class="btn btn-primary patient-filter-apply" @onclick="Apply">
+            Apply filters
+        </button>
+        <button type="button" class="btn btn-outline-secondary patient-filter-clear" @onclick="Clear">
+            Clear filters
+        </button>
+    </div>
+</section>
+
+@code {
+    [Parameter] public PatientListQuery Filter { get; set; } = new();
+    [Parameter] public EventCallback<PatientListQuery> OnFilter { get; set; }
+    [Parameter] public bool HideEpisodeFilter { get; set; }
+    [Parameter] public bool ShowCareCoordinatorFilter { get; set; }
+    [Parameter] public List<CCAP.Web.Features.Admin.Users.Models.UserDto> CareCoordinators { get; set; } = [];
+
+    private string SearchText = string.Empty;
+    private PatientListQuery DraftFilter = new();
+    private PatientListQuery? _lastAppliedFilter;
+
+    private string SortSelection =>
+        $"{DraftFilter.SortBy}|{DraftFilter.SortDescending.ToString().ToLowerInvariant()}";
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Filter, _lastAppliedFilter))
+            return;
+
+        _lastAppliedFilter = Filter;
+        SearchText = Filter.Search ?? string.Empty;
+        DraftFilter = new PatientListQuery
+        {
+            Search = Filter.Search ?? string.Empty,
+            Status = Filter.Status ?? string.Empty,
+            Episode = Filter.Episode ?? string.Empty,
+            ClinicianId = Filter.ClinicianId,
+            AssignedCoordinatorId = Filter.AssignedCoordinatorId,
+            SortBy = Filter.SortBy ?? "ReferralDate",
+            SortDescending = Filter.SortDescending
+        };
+    }
+
+    private void SearchChanged(ChangeEventArgs args) =>
+        SearchText = args.Value?.ToString() ?? string.Empty;
+
+    private void SortChanged(ChangeEventArgs args)
+    {
+        var selection = args.Value?.ToString()?.Split('|');
+        if (selection is not { Length: 2 })
+            return;
+
+        DraftFilter.SortBy = selection[0];
+        DraftFilter.SortDescending = bool.TryParse(selection[1], out var descending) && descending;
+    }
+
+    private PatientListQuery CreateAppliedFilter() => new()
+    {
+        Search = SearchText.Trim(),
+        Status = Filter.Status,
+        Episode = HideEpisodeFilter ? Filter.Episode : DraftFilter.Episode,
+        ClinicianId = DraftFilter.ClinicianId,
+        AssignedCoordinatorId = DraftFilter.AssignedCoordinatorId,
+        SortBy = DraftFilter.SortBy,
+        SortDescending = DraftFilter.SortDescending
+    };
+
+    private Task Apply() => OnFilter.InvokeAsync(CreateAppliedFilter());
+
+    private Task Clear()
+    {
+        SearchText = string.Empty;
+        DraftFilter = new PatientListQuery
+        {
+            Status = Filter.Status,
+            Episode = HideEpisodeFilter ? Filter.Episode : string.Empty,
+            SortBy = "ReferralDate",
+            SortDescending = false
+        };
+
+        return Apply();
+    }
 }

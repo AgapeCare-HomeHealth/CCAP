@@ -56,8 +56,10 @@
 
                         @if (ShowInternalNotes)
                         {
-                            <td class="internal-note-cell" title="@patient.InternalNotes">
-                                @(string.IsNullOrWhiteSpace(patient.InternalNotes) ? "—" : patient.InternalNotes)
+                            <td class="internal-note-cell" @onclick:stopPropagation="true">
+                                <PatientRemarkEditor Remark="@patient.InternalNotes"
+                                                     CanEdit="@CanEditRemarks"
+                                                     OnSave="remark => OnSaveRemark.InvokeAsync((patient.PatientId, remark))" />
                             </td>
                         }
 
@@ -98,6 +100,12 @@
 
     [Parameter]
     public bool ShowInternalNotes { get; set; }
+
+    [Parameter]
+    public bool CanEditRemarks { get; set; }
+
+    [Parameter]
+    public EventCallback<(Guid PatientId, string Remark)> OnSaveRemark { get; set; }
 
     [Parameter]
     public bool ShowMrn { get; set; } = true;

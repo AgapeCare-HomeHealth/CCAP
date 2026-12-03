@@ -49,6 +49,28 @@ public sealed class PatientService
     public async Task<List<PatientListItem>> GetPatientsAsync(CancellationToken cancellationToken = default)
         => (await GetPatientsAsync(1, 100, new(), cancellationToken)).Items.ToList();
 
+    public async Task UpdateRemarkAsync(
+        Guid patientId,
+        string? remark,
+        CancellationToken cancellationToken = default)
+    {
+        if (_options.Enabled)
+        {
+            var patient = _mock.Patients.FirstOrDefault(item => item.PatientId == patientId)
+                ?? throw new KeyNotFoundException("Patient not found.");
+
+            patient.InternalNotes = string.IsNullOrWhiteSpace(remark) ? string.Empty : remark.Trim();
+            return;
+        }
+
+        using var response = await _api.PutAsJsonAsync(
+            $"api/patients/{patientId}/remark",
+            new { Remark = remark },
+            cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+    }
+
     private static IEnumerable<PatientListItem> Sort(IEnumerable<PatientListItem> source, string by, bool desc)
     {
         Func<PatientListItem, object?> key = by.ToLowerInvariant() switch { "mrn" => x => x.MRN, "status" => x => x.Status, "diagnosis" => x => x.PrimaryDiagnosis, "clinician" => x => x.AssignedClinician, _ => x => x.Name };
