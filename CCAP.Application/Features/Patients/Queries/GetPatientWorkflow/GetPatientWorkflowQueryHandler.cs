@@ -559,9 +559,9 @@ public sealed class GetPatientWorkflowQueryHandler
             "PRE_AUTH_RECEIVED" or "PRO_RECEIVED"
                 or "H_AND_P_RECEIVED" or "F2F_RECEIVED" or "PCP_CONFIRMED" => 1,
             "DME_MED_SUPPLY" or "SIGNED_CONSENTS" or "NOA_FILED" or "OASIS_SOC_COMPLETE"
-                or "SOC_FEEDBACK_FROM_PATIENT" or "AVS_RECEIVED" => 2,
-            "CASE_MIX_IDENTIFIED" or "CASE_MIX_PLOTTED" or "QA_APPROVAL"
-                or "POC_CREATED" or "POC_SIGNED" or "ORDERS_SIGNED" or "DOCS_UPLOADED" => 3,
+                or "SOC_FEEDBACK_FROM_PATIENT" or "AVS_RECEIVED" or "POC_CREATED"
+                or "POC_SIGNED" or "ORDERS_SIGNED" or "DOCS_UPLOADED" => 2,
+            "CASE_MIX_IDENTIFIED" or "CASE_MIX_PLOTTED" or "QA_APPROVAL" => 3,
             "DISCHARGE_SUMMARY_SIGNED" or "NOMNC_SIGNED" => 5,
             _ => 0
         };
@@ -589,10 +589,16 @@ public sealed class GetPatientWorkflowQueryHandler
         var socCompleted = admissionCompleted && AllComplete(patient, socRequirementCodes);
         var ongoingCareCompleted = socCompleted
             && AllComplete(patient, ongoingCareRequirementCodes);
-        var recertCompleted = ongoingCareCompleted && AllComplete(patient, recertRequirementCodes);
-        // Discharge date is recorded separately from the final outcome action.
-        // The summary and NOMNC may be completed on different days after that date.
-        var dischargeCompleted = recertCompleted && AllComplete(patient, dischargeRequirementCodes);
+        var dischargeWorkStarted = dischargeRequirementCodes
+            .Any(code => IsComplianceCompleted(patient, code));
+        var recertCompleted = ongoingCareCompleted
+            && AllComplete(patient, recertRequirementCodes)
+            && dischargeWorkStarted;
+        // A discharge date and checklist do not close the episode by themselves.
+        // Keep this stage in progress until a final outcome is recorded.
+        var dischargeCompleted = recertCompleted
+            && AllComplete(patient, dischargeRequirementCodes)
+            && !string.IsNullOrWhiteSpace(patient.FinalStatus);
 
         var stages = new List<WorkflowStageResponseDto>
         {
@@ -609,7 +615,7 @@ public sealed class GetPatientWorkflowQueryHandler
             CreateWorkflowStage(patient, 6, "RECERTIFICATION", "Recertification", recertCompleted,
                 recertCompleted ? GetAdmissionCompletionDate(patient, recertRequirementCodes) : null),
             CreateWorkflowStage(patient, 7, "DISCHARGE", "Discharge", dischargeCompleted,
-                dischargeCompleted ? (GetAdmissionCompletionDate(patient, dischargeRequirementCodes) ?? patient.DischargeDate?.ToDateTime(TimeOnly.MinValue) ?? patient.TransferDate?.ToDateTime(TimeOnly.MinValue)) : null)
+                dischargeCompleted ? (patient.CareCompletedAt ?? GetAdmissionCompletionDate(patient, dischargeRequirementCodes) ?? patient.DischargeDate?.ToDateTime(TimeOnly.MinValue) ?? patient.TransferDate?.ToDateTime(TimeOnly.MinValue)) : null)
         };
 
         // Strict sequential progression: Referral -> Insurance -> the five
@@ -809,9 +815,9 @@ public sealed class GetPatientWorkflowQueryHandler
             "PCP_CONFIRMED" => 7, "HOSPITAL_DC_SUMMARY" => 8,
             "DME_MED_SUPPLY" => 10, "SIGNED_CONSENTS" => 11, "NOA_FILED" => 12,
             "OASIS_SOC_COMPLETE" => 13, "SOC_FEEDBACK_FROM_PATIENT" => 14, "AVS_RECEIVED" => 15,
+            "POC_CREATED" => 16, "POC_SIGNED" => 17, "ORDERS_SIGNED" => 18, "DOCS_UPLOADED" => 19,
             "CASE_MIX_IDENTIFIED" => 20, "CASE_MIX_TYPE" => 21, "CASE_MIX_PLOTTED" => 22,
-            "QA_APPROVAL" => 23, "POC_CREATED" => 24, "POC_SIGNED" => 25,
-            "ORDERS_SIGNED" => 26, "DOCS_UPLOADED" => 27, "TIF_DATE" => 28, "ROC" => 29,
+            "QA_APPROVAL" => 23, "TIF_DATE" => 28, "ROC" => 29,
             "RECERTIFICATION_RECEIVED" => 30,
             "DISCHARGE_DATE" => 40, "DC_FEEDBACK_FROM_PATIENT" => 41,
             "DISCHARGE_SUMMARY_SIGNED" => 42, "NOMNC_SIGNED" => 43,

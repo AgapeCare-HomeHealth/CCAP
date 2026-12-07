@@ -25,7 +25,7 @@
                                 <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
 
                                     <div class="pe-3">
-                                        <strong>@item.Title</strong>
+                                        <strong>@item.RequirementName</strong>
 
                                         @if (!string.IsNullOrWhiteSpace(item.Description))
                                         {
@@ -37,7 +37,7 @@
 
                                     <button type="button"
                                             class="btn btn-sm btn-outline-primary flex-shrink-0"
-                                            @onclick="() => OpenTab(item.Tab)">
+                                            @onclick="() => OnOpenTask.InvokeAsync(item.RequirementCode)">
                                         Open
                                     </button>
 
@@ -63,7 +63,7 @@
 
 
     <!-- Physician and referral information -->
-    <div class="card shadow-sm border-0 mt-4">
+    <div id="workflow-stage-referral" class="card shadow-sm border-0 mt-4" style="scroll-margin-top: 1.5rem;">
         <div class="card-header bg-white">
             <h5 class="mb-0">Physician &amp; Referral Information</h5>
         </div>
@@ -188,6 +188,9 @@
     [Parameter]
     public EventCallback<string> OnChangeTab { get; set; }
 
+    [Parameter]
+    public EventCallback<string> OnOpenTask { get; set; }
+
 
     private sealed record NoteFeedItem(
         DateTime? Date,
@@ -246,7 +249,7 @@
         Workflow.NextAction.TaskId != Guid.Empty;
 
 
-    private IEnumerable<(string Title, string Description, string Tab)> NeedsAttention
+    private IEnumerable<(string RequirementCode, string RequirementName, string Description)> NeedsAttention
     {
         get
         {
@@ -259,9 +262,9 @@
                 .OrderBy(item => item.Phase)
                 .ThenBy(item => item.RequirementName)
                 .Select(item => (
+                    item.RequirementCode,
                     item.RequirementName,
-                    string.IsNullOrWhiteSpace(item.Description) ? "Pending compliance confirmation." : item.Description,
-                    "Compliance"));
+                    string.IsNullOrWhiteSpace(item.Description) ? "Pending compliance confirmation." : item.Description));
         }
     }
 

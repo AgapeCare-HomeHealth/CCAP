@@ -18,7 +18,7 @@
         <div class="row g-3">
             @foreach (var item in Items)
             {
-                <div class="col-lg-6" @key="item.RequirementCode">
+                <div class="col-lg-6" id="@GetTaskElementId(item.RequirementCode)" style="scroll-margin-top: 1.5rem;" @key="item.RequirementCode">
                     <div class="border rounded p-3 h-100 @GetItemBorderClass(item)">
                         <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
                             <div class="flex-grow-1">
@@ -71,6 +71,8 @@
     [Parameter] public bool IsSaving { get; set; }
     [Parameter] public string? SavingCode { get; set; }
     private int _selectionRenderVersion;
+
+    public static string GetTaskElementId(string requirementCode) => $"workflow-task-{requirementCode}";
 
     private int CompletedCount => Items.Count(IsSatisfied);
     private int OutstandingCount => Items.Count(item => string.Equals(GetEffectiveStatus(item), "No", StringComparison.OrdinalIgnoreCase));

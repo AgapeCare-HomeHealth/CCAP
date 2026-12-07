@@ -21,8 +21,11 @@
 
     @* Insurance is a distinct workflow stage between Referral and Admission.
        Keep its verification action visible here so users can advance the workflow. *@
-    <InsuranceComplianceSection PatientId="PatientId" Workflow="Workflow" OnCompleted="OnCompleted" />
+    <section id="workflow-stage-insurance" style="scroll-margin-top: 1.5rem;">
+      <InsuranceComplianceSection PatientId="PatientId" Workflow="Workflow" OnCompleted="OnCompleted" />
+    </section>
 
+    <section id="workflow-stage-admission" style="scroll-margin-top: 1.5rem;">
     <ComplianceGroup Title="Admission" Description="Authorization and referral prerequisites before Start of Care. Date and numeric requirements are completed by entering and saving their values below; they do not use Yes/No confirmation." Items="AdmissionStageItems" OnComplete="CompleteComplianceAsync" OnUnmark="UnmarkComplianceAsync" IsSaving="IsSaving" SavingCode="SavingRequirementCode" />
 
     <div class="card shadow-sm border-0 mb-4">
@@ -44,7 +47,9 @@
         <TextField Label="Hospital DC Summary Notes" Value="@Workflow.WorkflowDetails.HospitalDcSummaryNotes" ValueChanged="@(v => Workflow.WorkflowDetails.HospitalDcSummaryNotes = v)" Wide="true" />
       </div></div>
     </div>
+    </section>
 
+    <section id="workflow-stage-soc" style="scroll-margin-top: 1.5rem;">
     <ComplianceGroup Title="SOC" Description="Start of Care documentation, patient coordination, and required confirmations." Items="SocStageItems" OnComplete="CompleteComplianceAsync" OnUnmark="UnmarkComplianceAsync" IsSaving="IsSaving" SavingCode="SavingRequirementCode" />
 
     <div class="card shadow-sm border-0 mb-4">
@@ -65,7 +70,9 @@
         <TextField Label="SOC Feedback from Patient" Value="@Workflow.WorkflowDetails.SocFeedbackFromPatient" ValueChanged="@(v => Workflow.WorkflowDetails.SocFeedbackFromPatient = v)" Wide="true" />
       </div></div>
     </div>
+    </section>
 
+    <section id="workflow-stage-ongoing-care" style="scroll-margin-top: 1.5rem;">
     <ComplianceGroup Title="On-Going Care" Description="Case mix, QA, POC, signed order, document, TIF, and resumption-of-care requirements during the active episode." Items="OngoingCareStageItems" OnComplete="CompleteComplianceAsync" OnUnmark="UnmarkComplianceAsync" IsSaving="IsSaving" SavingCode="SavingRequirementCode" />
 
     <div class="card shadow-sm border-0 mb-4">
@@ -76,8 +83,9 @@
         <DateField Label="ROC Date" Value="@Workflow.WorkflowDetails.RocDate" ValueChanged="@(v => Workflow.WorkflowDetails.RocDate = v)" />
       </div></div>
     </div>
+    </section>
 
-    <section class="recertification-panel card shadow-sm border-0 mb-4" aria-labelledby="recertification-heading">
+    <section id="workflow-stage-recertification" class="recertification-panel card shadow-sm border-0 mb-4" style="scroll-margin-top: 1.5rem;" aria-labelledby="recertification-heading">
       <div class="card-header bg-white">
         <div class="recertification-heading-row">
           <div class="recertification-title-group">
@@ -151,6 +159,7 @@
       </div>
     </section>
 
+    <section id="workflow-stage-discharge" style="scroll-margin-top: 1.5rem;">
     <ComplianceGroup Title="Discharge" Description="Discharge date, patient feedback, and closing documents. Each requirement can be completed on a different date." Items="DischargeStageItems" OnComplete="CompleteComplianceAsync" OnUnmark="UnmarkComplianceAsync" IsSaving="IsSaving" SavingCode="SavingRequirementCode" />
 
     <div class="card shadow-sm border-0 mb-4">
@@ -160,6 +169,7 @@
         <TextField Label="DC Feedback From Patient" Value="@Workflow.WorkflowDetails.DischargeFeedback" ValueChanged="@(v => Workflow.WorkflowDetails.DischargeFeedback = v)" Wide="true" />
       </div></div>
     </div>
+    </section>
 
 </div>
 
@@ -176,8 +186,8 @@
  protected override async Task OnInitializedAsync(){ try{ CaseMixOptions = await LookupService.GetAsync("CaseMixType", true); } catch { CaseMixOptions = []; } }
  private IEnumerable<ComplianceItemDto> Items => Workflow.ComplianceItems ?? [];
  private static readonly string[] AdmissionRequirementCodes = ["PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED"];
- private static readonly string[] SocRequirementCodes = ["DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE", "AVS_RECEIVED"];
- private static readonly string[] OngoingCareRequirementCodes = ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL", "POC_CREATED", "POC_SIGNED", "ORDERS_SIGNED", "DOCS_UPLOADED"];
+ private static readonly string[] SocRequirementCodes = ["DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "POC_SIGNED", "ORDERS_SIGNED", "DOCS_UPLOADED"];
+ private static readonly string[] OngoingCareRequirementCodes = ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL"];
 
  private static readonly string[] DischargeRequirementCodes = ["DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"];
  private IEnumerable<ComplianceItemDto> ByCodes(IEnumerable<string> codes) => Items.Where(x => codes.Contains(x.RequirementCode, StringComparer.OrdinalIgnoreCase));

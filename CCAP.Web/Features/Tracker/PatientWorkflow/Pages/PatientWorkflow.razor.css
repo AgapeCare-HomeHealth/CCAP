@@ -1,0 +1,88 @@
+.workflow-floating-summary-anchor {
+    height: 0;
+    margin: 0;
+}
+
+.workflow-floating-summary {
+    display: none;
+    padding: 10px 16px;
+    border: 1px solid #dce5e3;
+    border-left: 4px solid #1d6f64;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .97);
+    box-shadow: 0 5px 18px rgba(24, 51, 47, .12);
+    backdrop-filter: blur(8px);
+}
+
+.workflow-floating-compact {
+    display: none;
+}
+
+.workflow-floating-summary.is-floating {
+    display: block;
+    position: fixed;
+    z-index: 998;
+    margin: 0;
+}
+
+.workflow-floating-summary.is-floating .workflow-floating-compact {
+    display: block;
+}
+
+.workflow-floating-name {
+    color: #1f2937;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.workflow-floating-stage-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.workflow-floating-stage-label {
+    color: #667085;
+    font-size: .78rem;
+}
+
+.workflow-floating-stage-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #17685e;
+    font-size: .84rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.workflow-floating-stage-link:hover {
+    color: #0b4f47;
+    text-decoration: underline;
+}
+
+.workflow-floating-stage-link:focus-visible {
+    border-radius: 3px;
+    outline: 3px solid rgba(29, 111, 100, .35);
+    outline-offset: 3px;
+}
+
+.workflow-floating-complete {
+    color: #16794d;
+    font-size: .84rem;
+    font-weight: 700;
+}
+
+@media (max-width: 700px) {
+    .workflow-floating-summary {
+        padding: 9px 12px;
+    }
+
+}

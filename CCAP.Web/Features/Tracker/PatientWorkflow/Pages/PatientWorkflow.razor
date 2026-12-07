@@ -1,5 +1,6 @@
 @page "/tracker/patient/{PatientId:guid}"
 @attribute [CcapAuthorize(Policy = "patients.view")]
+@implements IAsyncDisposable
 
 @using CCAP.Web.Features.Tracker.PatientWorkflow.Components
 @using CCAP.Web.Features.Tracker.PatientWorkflow.Models
@@ -8,6 +9,7 @@
 @inject PatientWorkflowService WorkflowService
 @inject PatientCareManagementService CareService
 @inject AuthenticationStateProvider AuthenticationStateProvider
+@inject Microsoft.JSInterop.IJSRuntime JS
 @using Microsoft.AspNetCore.Components.Authorization
 
 <PageTitle>Patient Workflow</PageTitle>
@@ -38,8 +40,37 @@ else
 
         <!-- Workflow Progress -->
         <section class="mt-4">
-            <WorkflowProgress Stages="@Workflow.WorkflowStages" />
+            <WorkflowProgress Stages="@Workflow.WorkflowStages"
+                              OnStageSelected="OnWorkflowStageSelected" />
         </section>
+
+        <div class="workflow-floating-summary-anchor" @ref="_summaryAnchor">
+            <aside class="workflow-floating-summary" aria-label="Patient workflow shortcut" @ref="_summaryCard">
+                <div class="workflow-floating-name">@Workflow.Header.FullName</div>
+                <div class="workflow-floating-stage-row">
+                    <span class="workflow-floating-stage-label">Current stage</span>
+                    @if (CurrentWorkflowStage is { } currentStage)
+                    {
+                        <button type="button"
+                                class="workflow-floating-stage-link"
+                                aria-label="Go to @currentStage.StageName section"
+                                @onclick="() => OnWorkflowStageSelected(currentStage.StageCode)">
+                            @currentStage.StageName
+                            <i class="bi bi-arrow-down-right" aria-hidden="true"></i>
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="workflow-floating-complete">Workflow complete</span>
+                    }
+                </div>
+                <div class="workflow-floating-compact">
+                    <WorkflowProgress Stages="@Workflow.WorkflowStages"
+                                      OnStageSelected="OnWorkflowStageSelected"
+                                      Compact="true" />
+                </div>
+            </aside>
+        </div>
 
         <!-- Patient tabs intentionally own their detailed information; avoid repeating it above. -->
 
@@ -53,7 +84,8 @@ else
                     <OverviewTab PatientId="@PatientId"
                                  Workflow="@Workflow"
                                  Care="@Care"
-                                 OnChangeTab="OnTabChanged" />
+                                 OnChangeTab="OnTabChanged"
+                                 OnOpenTask="OnWorkflowTaskSelected" />
 
                     break;
 
@@ -121,6 +153,13 @@ else
     private bool IsLoading = true;
 
     private string SelectedTab = "Overview";
+    private string? PendingScrollTarget;
+    private ElementReference _summaryAnchor;
+    private ElementReference _summaryCard;
+    private int _summaryControllerId;
+    private WorkflowStageDto? CurrentWorkflowStage => Workflow?.WorkflowStages?
+        .OrderBy(stage => stage.Sequence)
+        .FirstOrDefault(stage => stage.Status == WorkflowStatus.Current);
 
 
     private readonly List<WorkflowTabDto> Tabs =
@@ -196,6 +235,37 @@ else
         }
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_summaryControllerId == 0 && Workflow is not null)
+        {
+            _summaryControllerId = await JS.InvokeAsync<int>(
+                "ccapAttachWorkflowSummary", _summaryAnchor, _summaryCard);
+        }
+
+        if (string.IsNullOrWhiteSpace(PendingScrollTarget))
+            return;
+
+        var target = PendingScrollTarget;
+        PendingScrollTarget = null;
+        await JS.InvokeVoidAsync("ccapScrollToElement", target);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_summaryControllerId == 0)
+            return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("ccapDetachWorkflowSummary", _summaryControllerId);
+        }
+        catch (Microsoft.JSInterop.JSDisconnectedException)
+        {
+            // The circuit is already gone; browser listeners disappear with the page.
+        }
+    }
+
     // Workflow and care-management data are independent API requests. Start
     // both together to avoid adding their response times sequentially.
     private async Task LoadPatientDataAsync(CancellationToken cancellationToken = default)
@@ -235,6 +305,35 @@ else
         {
             tab.Active = tab.Title == tabTitle;
         }
+    }
+
+    private Task OnWorkflowStageSelected(string stageCode)
+    {
+        var destination = stageCode.ToUpperInvariant() switch
+        {
+            "REFERRAL" => (Tab: "Overview", Target: "workflow-stage-referral"),
+            "INSURANCE" => (Tab: "Compliance", Target: "workflow-stage-insurance"),
+            "ADMISSION" => (Tab: "Compliance", Target: "workflow-stage-admission"),
+            "SOC" => (Tab: "Compliance", Target: "workflow-stage-soc"),
+            "ONGOING_CARE" => (Tab: "Compliance", Target: "workflow-stage-ongoing-care"),
+            "RECERTIFICATION" => (Tab: "Compliance", Target: "workflow-stage-recertification"),
+            "DISCHARGE" => (Tab: "Compliance", Target: "workflow-stage-discharge"),
+            _ => (Tab: SelectedTab, Target: string.Empty)
+        };
+
+        if (string.IsNullOrEmpty(destination.Target))
+            return Task.CompletedTask;
+
+        OnTabChanged(destination.Tab);
+        PendingScrollTarget = destination.Target;
+        return Task.CompletedTask;
+    }
+
+    private Task OnWorkflowTaskSelected(string requirementCode)
+    {
+        OnTabChanged("Compliance");
+        PendingScrollTarget = $"workflow-task-{requirementCode}";
+        return Task.CompletedTask;
     }
 
 

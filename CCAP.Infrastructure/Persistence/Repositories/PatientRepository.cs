@@ -137,13 +137,15 @@ public sealed class PatientRepository : IPatientRepository
         }
         else
         {
-            // My Patients includes every non-terminal episode, including patients
-            // temporarily in TIF, while keeping final outcomes out of the list.
+            // My Patients includes every open episode, including patients
+            // temporarily in TIF. A discharge date alone is not a final outcome;
+            // retain those patients here until FinalStatus is recorded.
             query = query.Where(x =>
                 string.IsNullOrEmpty(x.FinalStatus) &&
-                x.Status != CCAP.Domain.Enums.PatientStatus.Completed &&
-                x.Status != CCAP.Domain.Enums.PatientStatus.Cancelled &&
-                x.Status != CCAP.Domain.Enums.PatientStatus.Archived);
+                (x.DischargeDate.HasValue ||
+                 (x.Status != CCAP.Domain.Enums.PatientStatus.Completed &&
+                  x.Status != CCAP.Domain.Enums.PatientStatus.Cancelled &&
+                  x.Status != CCAP.Domain.Enums.PatientStatus.Archived)));
         }
 
         if (clinicianId.HasValue && clinicianId.Value != Guid.Empty)

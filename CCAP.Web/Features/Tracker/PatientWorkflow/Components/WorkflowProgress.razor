@@ -1,7 +1,9 @@
 @using CCAP.Web.Features.Tracker.PatientWorkflow.Models
 
-<div class="workflow-card">
+<div class="workflow-card @(Compact ? "workflow-card-compact" : string.Empty)">
 
+    @if (!Compact)
+    {
     <div class="workflow-header">
 
         <h5>Patient Workflow</h5>
@@ -11,14 +13,19 @@
         </small>
 
     </div>
+    }
 
-    <div class="workflow-container">
+    <div class="workflow-container @(Compact ? "workflow-container-compact" : string.Empty)">
 
         @for (int i = 0; i < Stages.Count; i++)
         {
             var stage = Stages[i];
 
-            <div class="workflow-step">
+            <button type="button"
+                    class="workflow-step"
+                    aria-label="Go to @stage.StageName section"
+                    aria-current="@(stage.Status == WorkflowStatus.Current ? "step" : null)"
+                    @onclick="() => OnStageSelected.InvokeAsync(stage.StageCode)">
 
                 <div class="circle @GetCircleClass(stage.Status)">
 
@@ -57,7 +64,7 @@
                     @GetStageStatusLabel(stage.Status)
                 </span>
 
-                @if (stage.CompletedDate.HasValue)
+                @if (!Compact && stage.CompletedDate.HasValue)
                 {
                     <div class="workflow-date">
 
@@ -66,7 +73,7 @@
                     </div>
                 }
 
-            </div>
+            </button>
 
             @if (i < Stages.Count - 1)
             {
@@ -83,6 +90,12 @@
 
     [Parameter]
     public List<WorkflowStageDto> Stages { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<string> OnStageSelected { get; set; }
+
+    [Parameter]
+    public bool Compact { get; set; }
 
     private static string GetStageBadgeClass(WorkflowStatus status) => status switch
     {
