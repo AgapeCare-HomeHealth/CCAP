@@ -1,0 +1,108 @@
+<div class="patient-remark-editor" @onclick="StopRowNavigation" @onclick:stopPropagation="true">
+    @if (!_isEditing)
+    {
+        <div class="patient-remark-read-state">
+            <span class="patient-remark-text">@(string.IsNullOrWhiteSpace(_remark) ? "—" : _remark)</span>
+            @if (CanEdit)
+            {
+                <button type="button"
+                        class="patient-remark-edit-button"
+                        aria-label="Edit patient remark"
+                        @onclick="StartEditing">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <span class="patient-remark-status" aria-live="polite">@_statusMessage</span>
+        }
+    }
+    else
+    {
+        <label class="patient-remark-label" for="@InputId">Patient remark</label>
+        <textarea id="@InputId"
+                  class="form-control patient-remark-input"
+                  rows="3"
+                  @bind="_draft"
+                  @bind:event="oninput"
+                  disabled="@_isSaving"></textarea>
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <div class="patient-remark-error" role="alert">@_errorMessage</div>
+        }
+        <div class="patient-remark-actions">
+            <button type="button"
+                    class="btn btn-primary patient-remark-save-button"
+                    disabled="@_isSaving"
+                    @onclick="SaveAsync">
+                @if (_isSaving)
+                {
+                    <span>Saving…</span>
+                }
+                else
+                {
+                    <i class="bi bi-check2" aria-hidden="true"></i>
+                    <span>Save</span>
+                }
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private static int _nextInputId;
+    private readonly string InputId = $"patient-remark-{Interlocked.Increment(ref _nextInputId)}";
+    private string _remark = string.Empty;
+    private string _draft = string.Empty;
+    private string? _errorMessage;
+    private string? _statusMessage;
+    private bool _isEditing;
+    private bool _isSaving;
+
+    [Parameter] public string? Remark { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback<string> OnSave { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (!_isEditing)
+            _remark = Remark ?? string.Empty;
+    }
+
+    private void StopRowNavigation(MouseEventArgs _) { }
+
+    private void StartEditing()
+    {
+        _draft = _remark;
+        _errorMessage = null;
+        _statusMessage = null;
+        _isEditing = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_isSaving)
+            return;
+
+        _isSaving = true;
+        _errorMessage = null;
+
+        try
+        {
+            var updatedRemark = _draft.Trim();
+            await OnSave.InvokeAsync(updatedRemark);
+            _remark = updatedRemark;
+            _isEditing = false;
+            _statusMessage = "Remark saved.";
+        }
+        catch
+        {
+            _errorMessage = "The remark could not be saved. Please try again.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

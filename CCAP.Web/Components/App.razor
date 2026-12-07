@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -40,6 +40,88 @@
 
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 
+
+    <script>
+        window.ccapIsMobileLayout = function () {
+            return window.matchMedia('(max-width: 700px)').matches;
+        };
+
+        window.ccapScrollToElement = function (elementId) {
+            const element = document.getElementById(elementId);
+            if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        window.ccapAttachWorkflowSummary = function (anchor, card) {
+            const pageContent = document.querySelector('.page-content');
+            if (!anchor || !card || !pageContent) return 0;
+
+            const pageStyle = window.getComputedStyle(pageContent);
+            const pageContentScrolls = pageContent.scrollHeight > pageContent.clientHeight + 1
+                && ['auto', 'scroll'].includes(pageStyle.overflowY);
+            const scrollRoot = pageContentScrolls ? pageContent : null;
+            const topbar = document.querySelector('.topbar');
+
+            let frame = 0;
+            const update = function () {
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(function () {
+                    const anchorRect = anchor.getBoundingClientRect();
+                    const boundaryTop = scrollRoot
+                        ? scrollRoot.getBoundingClientRect().top
+                        : (topbar?.getBoundingClientRect().bottom ?? 0);
+                    const shouldFloat = anchorRect.top < boundaryTop;
+
+                    if (shouldFloat) {
+                        card.style.top = `${boundaryTop}px`;
+                        card.style.left = `${anchorRect.left}px`;
+                        card.style.width = `${anchorRect.width}px`;
+                        card.classList.add('is-floating');
+                    } else {
+                        card.classList.remove('is-floating');
+                        card.style.top = '';
+                        card.style.left = '';
+                        card.style.width = '';
+                    }
+                });
+            };
+
+            (scrollRoot || window).addEventListener('scroll', update, { passive: true });
+            window.addEventListener('resize', update);
+            const sidebar = document.querySelector('.sidebar');
+            const sidebarObserver = sidebar
+                ? new MutationObserver(update)
+                : null;
+            if (sidebarObserver) sidebarObserver.observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+
+            const id = ++window.ccapWorkflowSummaryId;
+            window.ccapWorkflowSummaryControllers.set(id, function () {
+                cancelAnimationFrame(frame);
+                (scrollRoot || window).removeEventListener('scroll', update);
+                window.removeEventListener('resize', update);
+                if (sidebarObserver) sidebarObserver.disconnect();
+            });
+            update();
+            return id;
+        };
+
+        window.ccapWorkflowSummaryId = window.ccapWorkflowSummaryId || 0;
+        window.ccapWorkflowSummaryControllers = window.ccapWorkflowSummaryControllers || new Map();
+        window.ccapDetachWorkflowSummary = function (id) {
+            const detach = window.ccapWorkflowSummaryControllers.get(id);
+            if (!detach) return;
+            detach();
+            window.ccapWorkflowSummaryControllers.delete(id);
+        };
+
+        window.ccapDownloadStream = async function (fileName, contentType, streamReference) {
+            const bytes = await streamReference.arrayBuffer();
+            const blob = new Blob([bytes], { type: contentType || 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url; link.download = fileName; document.body.appendChild(link); link.click();
+            link.remove(); URL.revokeObjectURL(url);
+        };
+    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 

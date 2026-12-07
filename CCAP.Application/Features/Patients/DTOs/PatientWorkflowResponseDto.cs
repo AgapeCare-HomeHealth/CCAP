@@ -28,11 +28,14 @@ public sealed class PatientWorkflowResponseDto
 
 public sealed class WorkflowDetailsResponseDto
 {
+    public List<RecertificationRecordResponseDto> RecertificationRecords { get; set; } = [];
     public DateOnly? PreAuthDueDate { get; set; }
     public int? NumberOfVisits { get; set; }
     public string CaseMixType { get; set; } = "";
+    public string HospitalDcSummaryNotes { get; set; } = "";
     public string DmeMedSupplyNotes { get; set; } = "";
     public string SocFeedbackFromPatient { get; set; } = "";
+    public string HighLevelOfCareSpecialNeeds { get; set; } = "";
     public DateOnly? TifDate { get; set; }
     public DateOnly? RocDate { get; set; }
     public DateOnly? RecertDate { get; set; }
@@ -67,6 +70,39 @@ public sealed class PatientHeaderResponseDto
     public DateOnly? SocDate { get; set; }
 
     public string Coordinator { get; set; } = "";
+    public Guid? CoordinatorId { get; set; }
+    public Guid? SecondaryCoordinatorId { get; set; }
+    public Guid? BackupCoordinatorId { get; set; }
+    public string SecondaryCoordinator { get; set; } = "";
+    public string BackupCoordinator { get; set; } = "";
+    public DateOnly? DateOfBirth { get; set; }
+    public string Gender { get; set; } = "";
+    public string PrimaryPhone { get; set; } = "";
+    public string AlternatePhone { get; set; } = "";
+    public string StreetAddress { get; set; } = "";
+    public string City { get; set; } = "";
+    public string State { get; set; } = "";
+    public string ZipCode { get; set; } = "";
+    public string EmergencyContactName { get; set; } = "";
+    public string EmergencyContactRelationship { get; set; } = "";
+    public string EmergencyContactPhone { get; set; } = "";
+    public string EmergencyContactsJson { get; set; } = "";
+    public DateTime? ReferralDate { get; set; }
+    public string ReferralType { get; set; } = "";
+    public string ReferralSource { get; set; } = "";
+    public string ReferralChannel { get; set; } = "";
+    public string Priority { get; set; } = "";
+    public string ReferringPhysician { get; set; } = "";
+    public string PhysicianPhone { get; set; } = "";
+    public string PhysicianFax { get; set; } = "";
+    public string PhysicianNpi { get; set; } = "";
+    public string PcosRegistered { get; set; } = "";
+    public string PrimaryDiagnosis { get; set; } = "";
+    public string SecondaryDiagnosis { get; set; } = "";
+    public string ReferralNotes { get; set; } = "";
+    public string VisitPriority { get; set; } = "";
+    public string CaseStatus { get; set; } = "";
+    public string InternalNotes { get; set; } = "";
 
     public string Branch { get; set; } = "";
 
@@ -116,6 +152,11 @@ public sealed class NextActionResponseDto
 public sealed class KeyInformationResponseDto
 {
     public string Coordinator { get; set; } = "";
+    public Guid? CoordinatorId { get; set; }
+    public Guid? SecondaryCoordinatorId { get; set; }
+    public Guid? BackupCoordinatorId { get; set; }
+    public string SecondaryCoordinator { get; set; } = "";
+    public string BackupCoordinator { get; set; } = "";
 
     public string Clinician { get; set; } = "";
 
@@ -164,6 +205,8 @@ public sealed class ActivityResponseDto
 public sealed class PatientSummaryResponseDto
 {
     public string PrimaryDiagnosis { get; set; } = "";
+
+    public string SecondaryDiagnosis { get; set; } = "";
 
     public string Insurance { get; set; } = "";
 
@@ -223,3 +266,10 @@ public sealed class ComplianceItemResponseDto
     public int Phase { get; set; }
 }
 
+
+public sealed class RecertificationRecordResponseDto
+{
+    public Guid Id { get; set; }
+    public DateOnly? ReceivedDate { get; set; }
+    public string? PcpPtNotified { get; set; }
+}

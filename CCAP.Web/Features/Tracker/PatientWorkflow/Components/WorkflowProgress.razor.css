@@ -52,6 +52,67 @@
     flex: 0 0 150px;
     min-width: 150px;
     text-align: center;
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.workflow-step:hover .workflow-title {
+    color: #0d6efd;
+}
+
+.workflow-step:focus-visible {
+    outline: 3px solid rgba(13, 110, 253, .45);
+    outline-offset: 4px;
+    border-radius: 8px;
+}
+
+.workflow-card-compact {
+    padding: 8px 0 2px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.workflow-container-compact {
+    padding-bottom: 2px;
+}
+
+.workflow-container-compact .workflow-step {
+    flex: 1 0 76px;
+    min-width: 76px;
+}
+
+.workflow-container-compact .workflow-title {
+    min-height: 0;
+    margin-top: 4px;
+    font-size: .72rem;
+    line-height: 1.15;
+}
+
+.workflow-container-compact .workflow-status,
+.workflow-container-compact .badge {
+    display: none;
+}
+
+.workflow-container-compact .workflow-date {
+    display: none;
+}
+
+.workflow-container-compact .workflow-line {
+    flex: 1 0 24px;
+    min-width: 10px;
+    margin-top: 15px;
+}
+
+.workflow-container-compact .circle {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
 }
 
 /* ============================

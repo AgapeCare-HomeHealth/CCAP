@@ -23,6 +23,8 @@ namespace CCAP.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("EmployeeNoSequence", "dbo");
+
             modelBuilder.Entity("CCAP.Domain.Entities.Activity", b =>
                 {
                     b.Property<Guid>("ActivityId")
@@ -188,6 +190,109 @@ namespace CCAP.Infrastructure.Migrations
                     b.HasIndex("PatientId");
 
                     b.ToTable("Assessments", "dbo");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.CalendarImportBatch", b =>
+                {
+                    b.Property<Guid>("CalendarImportBatchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CareCoordinatorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DuplicateRows")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FailedRows")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<int>("InsertedRows")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("WarningRows")
+                        .HasColumnType("int");
+
+                    b.HasKey("CalendarImportBatchId");
+
+                    b.HasIndex("CareCoordinatorId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UploadedAt");
+
+                    b.ToTable("CalendarImportBatches", "dbo");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.CalendarImportRow", b =>
+                {
+                    b.Property<Guid>("CalendarImportRowId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CalendarImportBatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("HasWarning")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RawDataJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SheetName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("CalendarImportRowId");
+
+                    b.HasIndex("CalendarImportBatchId", "Status");
+
+                    b.HasIndex("CalendarImportBatchId", "SheetName", "RowNumber")
+                        .IsUnique();
+
+                    b.ToTable("CalendarImportRows", "dbo");
                 });
 
             modelBuilder.Entity("CCAP.Domain.Entities.CallNote", b =>
@@ -413,6 +518,9 @@ namespace CCAP.Infrastructure.Migrations
                     b.Property<bool>("AuthorizationRequired")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("BackupCoordinatorId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("CareCompletedAt")
                         .HasColumnType("datetime2");
 
@@ -436,12 +544,10 @@ namespace CCAP.Infrastructure.Migrations
                         .HasColumnType("date");
 
                     b.Property<string>("DischargeFeedback")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("DmeMedSupplyNotes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("EmergencyContactName")
                         .HasColumnType("nvarchar(max)");
@@ -450,6 +556,9 @@ namespace CCAP.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("EmergencyContactRelationship")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmergencyContactsJson")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("FinalStatus")
@@ -466,6 +575,12 @@ namespace CCAP.Infrastructure.Migrations
                     b.Property<string>("Gender")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("HighLevelOfCareSpecialNeeds")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HospitalDcSummaryNotes")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("InsuranceMemberId")
                         .HasColumnType("nvarchar(max)");
@@ -515,6 +630,12 @@ namespace CCAP.Infrastructure.Migrations
                     b.Property<DateOnly?>("RecertDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("RecertificationRecordsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("nvarchar(max)")
+                        .HasDefaultValue("[]");
+
                     b.Property<string>("ReferralNotes")
                         .HasColumnType("nvarchar(max)");
 
@@ -524,6 +645,9 @@ namespace CCAP.Infrastructure.Migrations
                     b.Property<DateOnly?>("RocDate")
                         .HasColumnType("date");
 
+                    b.Property<Guid?>("SecondaryCoordinatorId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SecondaryDiagnosis")
                         .HasColumnType("nvarchar(max)");
 
@@ -531,8 +655,7 @@ namespace CCAP.Infrastructure.Migrations
                         .HasColumnType("date");
 
                     b.Property<string>("SocFeedbackFromPatient")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("State")
                         .HasMaxLength(50)
@@ -554,8 +677,7 @@ namespace CCAP.Infrastructure.Migrations
                         .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("TransferReason")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ZipCode")
                         .HasMaxLength(20)
@@ -563,12 +685,16 @@ namespace CCAP.Infrastructure.Migrations
 
                     b.HasKey("PatientId");
 
+                    b.HasIndex("BackupCoordinatorId");
+
                     b.HasIndex("ClinicianId");
 
                     b.HasIndex("CoordinatorId");
 
                     b.HasIndex("MRN")
                         .IsUnique();
+
+                    b.HasIndex("SecondaryCoordinatorId");
 
                     b.ToTable("Patients", "dbo");
                 });
@@ -585,8 +711,7 @@ namespace CCAP.Infrastructure.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("EntityId")
                         .IsRequired()
@@ -639,8 +764,7 @@ namespace CCAP.Infrastructure.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uniqueidentifier");
@@ -654,6 +778,10 @@ namespace CCAP.Infrastructure.Migrations
                     b.Property<Guid?>("RecordedByUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Status")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Unit")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -665,6 +793,124 @@ namespace CCAP.Infrastructure.Migrations
                     b.HasIndex("PatientId", "LogType", "RecordedAt");
 
                     b.ToTable("PatientCareLogs", "dbo");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.PatientImportBatch", b =>
+                {
+                    b.Property<Guid>("PatientImportBatchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DuplicateRows")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FailedRows")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FileFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<int>("InsertedRows")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("PatientImportBatchId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UploadedAt");
+
+                    b.ToTable("PatientImportBatches", "dbo");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.PatientImportRow", b =>
+                {
+                    b.Property<Guid>("PatientImportRowId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("GeneratedMrn")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("GeneratedReferralNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid?>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PatientImportBatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RawDataJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RecordFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("ReferralId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("PatientImportRowId");
+
+                    b.HasIndex("PatientImportBatchId", "RowNumber")
+                        .IsUnique();
+
+                    b.HasIndex("RecordFingerprint", "Status");
+
+                    b.ToTable("PatientImportRows", "dbo");
                 });
 
             modelBuilder.Entity("CCAP.Domain.Entities.PatientServiceOrder", b =>
@@ -683,6 +929,11 @@ namespace CCAP.Infrastructure.Migrations
 
                     b.Property<bool>("IsPrimaryDiscipline")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime>("OrderDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uniqueidentifier");
@@ -805,6 +1056,12 @@ namespace CCAP.Infrastructure.Migrations
                     b.Property<Guid?>("DisciplineId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateOnly?>("EstimatedDischargeDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FirstMarketingCall")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("InsuranceMemberId")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -831,6 +1088,10 @@ namespace CCAP.Infrastructure.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("PhysicianPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PostedOn")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -865,6 +1126,12 @@ namespace CCAP.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("Resolution")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecondCoordinatorCall")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SecondaryDiagnosis")
                         .HasColumnType("nvarchar(max)");
 
@@ -876,6 +1143,17 @@ namespace CCAP.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ThirdCoordinatorCall")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TrackerCoordinatorName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("TrackerStatus")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("VisitPriority")
                         .HasMaxLength(50)
@@ -964,6 +1242,189 @@ namespace CCAP.Infrastructure.Migrations
                     b.HasIndex("UpdatedAt");
 
                     b.ToTable("ReferralDrafts", "dbo");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.ReferralImportBatch", b =>
+                {
+                    b.Property<Guid>("ReferralImportBatchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DuplicateRows")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FailedRows")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<int>("InsertedRows")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ReferralImportBatchId");
+
+                    b.HasIndex("UploadedAt");
+
+                    b.ToTable("ReferralImportBatches", "dbo");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.ReferralImportRow", b =>
+                {
+                    b.Property<Guid>("ReferralImportRowId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("PatientName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("RawDataJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ReferralImportBatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("ReferralImportRowId");
+
+                    b.HasIndex("ReferralImportBatchId", "RowNumber")
+                        .IsUnique();
+
+                    b.ToTable("ReferralImportRows", "dbo");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.ReferralTrackerEntry", b =>
+                {
+                    b.Property<Guid>("ReferralTrackerEntryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ArchivedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedCoordinatorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssignedCoordinatorName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EstimatedDischargeDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FirstMarketingCall")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Insurance")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Mrn")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PostedOn")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("ReferralDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReferralNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Resolution")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecondCoordinatorCall")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ThirdCoordinatorCall")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TypeOfReferral")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ReferralTrackerEntryId");
+
+                    b.HasIndex("ReferralDate");
+
+                    b.HasIndex("ReferralNumber")
+                        .IsUnique();
+
+                    b.ToTable("ReferralTrackerEntries", "dbo");
                 });
 
             modelBuilder.Entity("CCAP.Domain.Entities.Role", b =>
@@ -1058,6 +1519,56 @@ namespace CCAP.Infrastructure.Migrations
                     b.ToTable("ServiceTypes", "dbo");
                 });
 
+            modelBuilder.Entity("CCAP.Domain.Entities.UserNotification", b =>
+                {
+                    b.Property<Guid>("NotificationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PatientName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("NotificationId");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("UserNotifications", "dbo");
+                });
+
             modelBuilder.Entity("CCAP.Domain.Entities.Visit", b =>
                 {
                     b.Property<Guid>("VisitId")
@@ -1066,6 +1577,26 @@ namespace CCAP.Infrastructure.Migrations
 
                     b.Property<Guid?>("AssignedUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AttachmentsNeeded")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal?>("BillingAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("BillingOvertimeAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BillingRateCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BillingRevenueCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("CallNotes")
                         .HasColumnType("nvarchar(max)");
@@ -1087,6 +1618,9 @@ namespace CCAP.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("FlexibleVisit")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Location")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1097,6 +1631,9 @@ namespace CCAP.Infrastructure.Migrations
                     b.Property<string>("NotesFlag")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("OutsourcedVisit")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("PatientId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1105,8 +1642,15 @@ namespace CCAP.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<Guid?>("RecurrenceGroupId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("ScheduledDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Skills")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1116,10 +1660,19 @@ namespace CCAP.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("TreatmentAuthorizationCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("VisitType")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("VisitsEachDay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.HasKey("VisitId");
 
@@ -1130,6 +1683,10 @@ namespace CCAP.Infrastructure.Migrations
                     b.HasIndex("ClinicianId");
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("RecurrenceGroupId");
+
+                    b.HasIndex("ScheduledDate");
 
                     b.ToTable("Visits", "dbo");
                 });
@@ -1199,6 +1756,23 @@ namespace CCAP.Infrastructure.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("CCAP.Domain.Entities.CalendarImportBatch", b =>
+                {
+                    b.HasOne("CCAP.Domain.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CareCoordinatorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.CalendarImportRow", b =>
+                {
+                    b.HasOne("CCAP.Domain.Entities.CalendarImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarImportBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CCAP.Domain.Entities.CallNote", b =>
                 {
                     b.HasOne("CCAP.Domain.Entities.Patient", "Patient")
@@ -1240,6 +1814,11 @@ namespace CCAP.Infrastructure.Migrations
 
             modelBuilder.Entity("CCAP.Domain.Entities.Patient", b =>
                 {
+                    b.HasOne("CCAP.Domain.Entities.ApplicationUser", "BackupCoordinator")
+                        .WithMany()
+                        .HasForeignKey("BackupCoordinatorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CCAP.Domain.Entities.ApplicationUser", "Clinician")
                         .WithMany()
                         .HasForeignKey("ClinicianId")
@@ -1250,9 +1829,18 @@ namespace CCAP.Infrastructure.Migrations
                         .HasForeignKey("CoordinatorId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("CCAP.Domain.Entities.ApplicationUser", "SecondaryCoordinator")
+                        .WithMany()
+                        .HasForeignKey("SecondaryCoordinatorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BackupCoordinator");
+
                     b.Navigation("Clinician");
 
                     b.Navigation("Coordinator");
+
+                    b.Navigation("SecondaryCoordinator");
                 });
 
             modelBuilder.Entity("CCAP.Domain.Entities.PatientAuditLog", b =>
@@ -1289,6 +1877,15 @@ namespace CCAP.Infrastructure.Migrations
                     b.Navigation("Patient");
 
                     b.Navigation("RecordedByUser");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.PatientImportRow", b =>
+                {
+                    b.HasOne("CCAP.Domain.Entities.PatientImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("PatientImportBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CCAP.Domain.Entities.PatientServiceOrder", b =>
@@ -1369,6 +1966,15 @@ namespace CCAP.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Referral");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.ReferralImportRow", b =>
+                {
+                    b.HasOne("CCAP.Domain.Entities.ReferralImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("ReferralImportBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CCAP.Domain.Entities.RolePermission", b =>

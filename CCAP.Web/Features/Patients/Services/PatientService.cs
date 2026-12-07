@@ -30,6 +30,7 @@ public sealed class PatientService
                 all = all.Where(x => x.Name.Contains(s, StringComparison.OrdinalIgnoreCase) || x.MRN.Contains(s, StringComparison.OrdinalIgnoreCase) || x.PrimaryDiagnosis.Contains(s, StringComparison.OrdinalIgnoreCase));
             }
             if (!string.IsNullOrWhiteSpace(query.Status)) all = all.Where(x => string.Equals(x.Status, query.Status, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(query.Episode)) all = all.Where(x => string.Equals(x.Episode, query.Episode, StringComparison.OrdinalIgnoreCase));
             if (query.ClinicianId.HasValue) all = all.Where(x => x.AssignedClinicianId == query.ClinicianId);
             all = Sort(all, query.SortBy, query.SortDescending);
             var total = all.Count();
@@ -39,12 +40,36 @@ public sealed class PatientService
         var url = $"api/patients?pageNumber={pageNumber}&pageSize={pageSize}&sortBy={Uri.EscapeDataString(query.SortBy)}&sortDescending={query.SortDescending.ToString().ToLowerInvariant()}";
         if (!string.IsNullOrWhiteSpace(query.Search)) url += $"&search={Uri.EscapeDataString(query.Search.Trim())}";
         if (!string.IsNullOrWhiteSpace(query.Status)) url += $"&status={Uri.EscapeDataString(query.Status.Trim())}";
+        if (!string.IsNullOrWhiteSpace(query.Episode)) url += $"&episode={Uri.EscapeDataString(query.Episode.Trim())}";
         if (query.ClinicianId.HasValue) url += $"&clinicianId={query.ClinicianId.Value}";
+        if (query.AssignedCoordinatorId.HasValue) url += $"&assignedCoordinatorId={query.AssignedCoordinatorId.Value}";
         return await _api.GetFromJsonAsync<PagedResult<PatientListItem>>(url, cancellationToken) ?? new();
     }
 
     public async Task<List<PatientListItem>> GetPatientsAsync(CancellationToken cancellationToken = default)
         => (await GetPatientsAsync(1, 100, new(), cancellationToken)).Items.ToList();
+
+    public async Task UpdateRemarkAsync(
+        Guid patientId,
+        string? remark,
+        CancellationToken cancellationToken = default)
+    {
+        if (_options.Enabled)
+        {
+            var patient = _mock.Patients.FirstOrDefault(item => item.PatientId == patientId)
+                ?? throw new KeyNotFoundException("Patient not found.");
+
+            patient.InternalNotes = string.IsNullOrWhiteSpace(remark) ? string.Empty : remark.Trim();
+            return;
+        }
+
+        using var response = await _api.PutAsJsonAsync(
+            $"api/patients/{patientId}/remark",
+            new { Remark = remark },
+            cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+    }
 
     private static IEnumerable<PatientListItem> Sort(IEnumerable<PatientListItem> source, string by, bool desc)
     {

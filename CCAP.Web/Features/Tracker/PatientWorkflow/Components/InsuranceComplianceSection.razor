@@ -26,7 +26,7 @@
     <div class="pt-3">
         @if (!string.IsNullOrWhiteSpace(ErrorMessage))
         {
-            <div class="alert alert-danger">@ErrorMessage</div>
+            <SweetAlertError Message="@ErrorMessage" />
         }
 
         <div class="row g-4">
@@ -56,7 +56,12 @@
             <button type="button" class="btn btn-outline-primary" @onclick="BeginEdit" disabled="@IsProcessing">
                 <i class="bi bi-pencil me-1"></i>Edit Information
             </button>
-
+            @if (!IsVerified)
+            {
+                <button type="button" class="btn btn-success" @onclick="VerifyInsurance" disabled="@IsProcessing">
+                    <i class="bi bi-shield-check me-1"></i>@(IsProcessing ? "Verifying..." : "Complete Insurance Verification")
+                </button>
+            }
         </div>
 
         @if (IsVerified)
@@ -84,7 +89,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Edit Insurance Information</h5>
-                    <button type="button" class="btn-close" @onclick="CancelEdit"></button>
+                    <button type="button" class="btn-close" @onclick="CancelEdit" disabled="@IsProcessing"></button>
                 </div>
                 <EditForm Model="@EditModel" OnValidSubmit="SaveInsurance">
                     <DataAnnotationsValidator />
@@ -121,8 +126,18 @@
                         </div>
                     </div>
                     <div class="modal-footer">
+                        @if (IsProcessing)
+                        {
+                            <span class="small text-primary me-auto" role="status" aria-live="polite">
+                                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                                Saving and refreshing insurance information...
+                            </span>
+                        }
                         <button type="button" class="btn btn-outline-secondary" @onclick="CancelEdit" disabled="@IsProcessing">Cancel</button>
-                        <button type="submit" class="btn btn-primary" disabled="@IsProcessing">@(IsProcessing ? "Saving..." : "Save Changes")</button>
+                        <button type="button" class="btn btn-primary" @onclick="SaveInsurance" disabled="@IsProcessing">
+                            @if (IsProcessing) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> }
+                            @(IsProcessing ? "Saving..." : "Save Changes")
+                        </button>
                     </div>
                 </EditForm>
             </div>
@@ -170,6 +185,25 @@
         EditModel = new InsuranceEditModel();
     }
 
+    private async Task VerifyInsurance()
+    {
+        if (Workflow is null || IsProcessing) return;
+        IsProcessing = true;
+        ErrorMessage = null;
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            await WorkflowService.CompleteInsuranceVerificationAsync(PatientId);
+            await OnCompleted.InvokeAsync();
+        }
+        catch (Exception ex) { ErrorMessage = ex.Message; }
+        finally
+        {
+            IsProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
     private async Task SaveInsurance()
     {
         if (Workflow is null || IsProcessing) return;
@@ -179,21 +213,22 @@
 
         IsProcessing = true;
         ErrorMessage = null;
+        await InvokeAsync(StateHasChanged);
         try
         {
             await WorkflowService.UpdateInsuranceAsync(PatientId, EditModel);
+            // Refresh the parent workflow before closing the modal so a stale
+            // parent parameter cannot replace the saved values on rerender.
+            await OnCompleted.InvokeAsync();
             IsEditing = false;
             EditModel = new InsuranceEditModel();
-            await ReloadWorkflow();
         }
         catch (Exception ex) { ErrorMessage = ex.Message; }
-        finally { IsProcessing = false; }
-    }
-
-    private async Task ReloadWorkflow()
-    {
-        var updatedWorkflow = await WorkflowService.GetAsync(PatientId);
-        if (updatedWorkflow is not null) Workflow = updatedWorkflow;
+        finally
+        {
+            IsProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "Not provided" : value;

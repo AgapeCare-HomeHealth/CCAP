@@ -1,3 +1,4 @@
+using CCAP.Application.Features.Patients;
 using CCAP.Application.Abstractions.Persistence;
 using CCAP.Domain.Enums;
 using CCAP.Domain.Entities;
@@ -51,23 +52,13 @@ public sealed class CompleteComplianceCommandHandler
         patient.Activities.Add(new CCAP.Domain.Entities.Activity(patient.PatientId, request.CompletedByUserId, "Compliance", "Compliance completed", $"{requirementCode} marked completed."));
         await _auditLogs.AddAsync(new CCAP.Domain.Entities.PatientAuditLog(patient.PatientId, request.CompletedByUserId, "Compliance", compliance.ComplianceRecordId.ToString(), "UPDATE", "Pending", "Completed", $"{requirementCode} completed."), cancellationToken);
 
-        var taskTitle = GetMatchingTaskTitle(requirementCode);
-        if (!string.IsNullOrWhiteSpace(taskTitle))
-        {
-            var task = await _tasks.GetPendingByPatientAndTitleAsync(request.PatientId, taskTitle, cancellationToken);
-            task?.Complete();
-        }
+        var allRecordsAfterUpdate = await _compliance.GetByPatientAsync(request.PatientId, cancellationToken);
+        if (patient.Referrals.Count > 0 && patient.InsuranceVerifiedAt.HasValue &&
+            PatientWorkflowStageRules.IsGroupComplete(patient, allRecordsAfterUpdate, PatientWorkflowStageRules.Admission))
+            patient.ActivateAfterAdmission();
 
+        await PatientComplianceTaskSynchronizer.EnsureAsync(patient, requirementCode, _tasks, _compliance, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    private static string? GetMatchingTaskTitle(string requirementCode)
-    {
-        return requirementCode switch
-        {
-            "INSURANCE_VERIFICATION" => "Verify Insurance",
-            "PHYSICIAN_ORDERS" or "ORDERS_SIGNED" => "Verify Physician Orders",
-            _ => null
-        };
-    }
 }

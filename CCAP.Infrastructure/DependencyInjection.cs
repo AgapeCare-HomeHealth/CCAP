@@ -64,12 +64,16 @@ public static class DependencyInjection
             VisitRepository>();
 
         services.AddScoped<IScheduleImportService, ScheduleImportService>();
+        services.AddScoped<ICalendarImportApplicationService, CalendarImportApplicationService>();
+        services.AddScoped<ICalendarImportProcessor, CalendarImportProcessor>();
 
         services.AddScoped<IReferralDocumentExtractionService, ReferralDocumentExtractionService>();
 
         services.AddScoped<
             IReferralRepository,
             ReferralRepository>();
+
+        services.AddScoped<IReferralTrackerRepository, ReferralTrackerRepository>();
 
         services.AddScoped<
             IReferralDraftRepository,

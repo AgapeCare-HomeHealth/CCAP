@@ -110,3 +110,286 @@ h1:focus {
 .empty-state__action {
     margin-top: 16px;
 }
+
+/* Dashboard bottom widgets: shared global styling so child components render consistently. */
+.mywork-page .row.g-4 > [class*="col-"] { min-width: 0; }
+.mywork-page .widget-card.dashboard-list-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 260px;
+    max-height: 360px;
+    background: #fff;
+    border: 1px solid #e7edf4;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(24, 39, 75, .06);
+    overflow: hidden;
+}
+.mywork-page .widget-card .widget-header {
+    min-height: 58px;
+    padding: 15px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #fff;
+    border-bottom: 1px solid #edf1f5;
+    color: #172b4d;
+    font-weight: 700;
+    flex: 0 0 auto;
+}
+.mywork-page .widget-card .dashboard-card-list {
+    min-height: 0;
+    max-height: 300px;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 8px 16px;
+}
+.mywork-page .widget-card .dashboard-list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 4px;
+    border-bottom: 1px solid #edf1f5;
+}
+.mywork-page .widget-card .dashboard-list-row:last-child { border-bottom: 0; }
+.mywork-page .widget-card .dashboard-list-row > div { min-width: 0; overflow-wrap: anywhere; }
+.mywork-page .widget-card .dashboard-list-row > small { flex: 0 0 auto; }
+.mywork-page .widget-card .announcement-item {
+    padding: 12px 4px;
+    margin: 0;
+    border-bottom: 1px solid #edf1f5;
+    overflow-wrap: anywhere;
+}
+.mywork-page .widget-card .announcement-item:last-child { border-bottom: 0; }
+.mywork-page .widget-card .announcement-item .announcement-message {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+    line-height: 1.45;
+}
+.mywork-page .widget-card .btn-link { white-space: nowrap; font-weight: 600; }
+@media (max-width: 991.98px) {
+    .mywork-page .widget-card.dashboard-list-card { max-height: 340px; }
+}
+
+
+/* Upcoming Appointments dashboard card and event details. */
+.upcoming-appointments-card { position: relative; }
+.upcoming-appointments-card .dashboard-card-list { padding: 4px 14px; }
+.appointment-preview-row {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    padding: 12px 2px; border: 0; border-bottom: 1px solid #edf1f5;
+    background: transparent; text-align: left; color: inherit;
+}
+.appointment-preview-row:hover { background: #f8fafc; }
+.appointment-icon {
+    width: 36px; height: 36px; flex: 0 0 36px; display: grid;
+    place-items: center; border-radius: 10px; color: #2563eb; background: #eff6ff;
+}
+.appointment-main { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
+.appointment-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appointment-main small { font-size: 11px; color: #64748b; }
+.appointment-date { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; font-size: 12px; }
+.appointment-date small { color: #64748b; }
+.appointment-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px 12px; border-top: 1px solid #edf1f5; }
+.appointment-detail-backdrop {
+    position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center;
+    justify-content: center; padding: 20px; background: rgba(15, 23, 42, .48);
+}
+.appointment-detail-modal {
+    width: min(620px, 100%); max-height: min(85vh, 760px); display: flex;
+    flex-direction: column; overflow: hidden; background: #fff; border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, .25);
+}
+.appointment-detail-header, .appointment-detail-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 20px; border-bottom: 1px solid #edf1f5;
+}
+.appointment-detail-footer { justify-content: flex-end; border-top: 1px solid #edf1f5; border-bottom: 0; }
+.appointment-detail-body { padding: 20px; overflow-y: auto; }
+.appointment-detail-status { display: inline-flex; padding: 4px 10px; margin-bottom: 16px; border-radius: 20px; background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 600; }
+.appointment-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.appointment-detail-grid > div, .appointment-detail-notes { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.appointment-detail-grid small, .appointment-detail-notes small { color: #64748b; font-size: 11px; }
+.appointment-detail-grid strong { overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
+.appointment-detail-notes { margin-top: 16px; padding: 12px; border-radius: 10px; background: #f8fafc; }
+.appointment-detail-notes p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+@media (max-width: 575.98px) {
+    .appointment-detail-grid { grid-template-columns: 1fr; }
+    .appointment-preview-row { gap: 7px; }
+    .appointment-date { font-size: 11px; }
+}
+
+
+/* Shared status-count badges: consistent across all compliance stages and recertification history. */
+.ccap-status-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 26px;
+    padding: 5px 11px;
+    font-size: .78rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: .01em;
+    white-space: nowrap;
+    border-radius: 999px;
+}
+
+/* Individual requirement badges remain smaller than the group totals. */
+.compliance-page .badge:not(.ccap-status-count-badge) {
+    font-size: .7rem;
+    padding: 4px 8px;
+}
+
+/* Shared layout guards: prevent nested grids and long content from widening pages. */
+.layout,
+.main-content,
+.page-content {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.page-content {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.page-content > *,
+.page-content .row > *,
+.page-content .card,
+.page-content .card-body,
+.page-content .card-header {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.page-content img,
+.page-content video,
+.page-content canvas {
+    max-width: 100%;
+}
+
+.page-content input,
+.page-content select,
+.page-content textarea {
+    max-width: 100%;
+}
+
+.page-content .table-responsive,
+.page-content .patient-table-card,
+.page-content .tracker-table-wrapper,
+.page-content .recertification-table-wrap,
+.page-content .referral-table-wrap {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+}
+
+/* On phones, the sidebar becomes a slide-in menu instead of reserving 260px. */
+.mobile-sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .page-content {
+        padding: 12px;
+    }
+
+    .layout > .sidebar {
+        width: 0 !important;
+        flex: 0 0 0 !important;
+        overflow: visible !important;
+    }
+
+    .layout > .sidebar > .sidebar {
+        width: 260px !important;
+        transform: translateX(-105%);
+        transition: transform .22s ease;
+    }
+
+    .layout > .sidebar.mobile-open > .sidebar {
+        width: 260px !important;
+        transform: translateX(0);
+    }
+
+    .layout > .sidebar.mobile-open > .sidebar .sidebar-title,
+    .layout > .sidebar.mobile-open > .sidebar .submenu-item {
+        display: block !important;
+    }
+
+    .layout > .sidebar.mobile-open > .sidebar .sidebar-nav .nav-item {
+        justify-content: flex-start !important;
+        padding: 0 14px !important;
+    }
+
+    .layout > .sidebar.mobile-open > .sidebar .menu-dropdown summary {
+        justify-content: space-between !important;
+        padding: 0 14px !important;
+    }
+
+    .layout > .sidebar.mobile-open > .sidebar .menu-dropdown summary div {
+        justify-content: flex-start !important;
+        width: auto !important;
+    }
+
+    .layout > .sidebar.mobile-open > .sidebar .arrow {
+        display: inline !important;
+    }
+
+    .mobile-sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 998;
+        border: 0;
+        background: rgb(15 23 42 / 35%);
+    }
+
+    .topbar,
+    .topbar.collapsed {
+        left: 0 !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .page-content {
+        padding: 10px;
+    }
+
+    .page-content .card-header,
+    .page-content .card-footer {
+        flex-wrap: wrap;
+        gap: .65rem;
+    }
+}
+
+/* Referral Tracker print view. Exports all filtered rows via the browser's Save as PDF flow. */
+.referral-print-only { display: none; }
+@page { size: landscape; margin: 10mm; }
+@media print {
+    body * { visibility: hidden !important; }
+    .referral-print-only,
+    .referral-print-only * { visibility: visible !important; }
+    .referral-print-only {
+        display: block !important;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        color: #111;
+        background: #fff;
+        font: 9pt Arial, sans-serif;
+    }
+    .referral-print-only h1 { margin: 0 0 3mm; font-size: 16pt; }
+    .referral-print-only .print-generated,
+    .referral-print-only .print-filters { margin: 0 0 2mm; font-size: 8pt; }
+    .referral-print-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 6.5pt; }
+    .referral-print-table th,
+    .referral-print-table td { border: .25mm solid #666; padding: 1.2mm; vertical-align: top; overflow-wrap: anywhere; }
+    .referral-print-table th { background: #e9edf3 !important; text-align: left; }
+    .referral-print-table thead { display: table-header-group; }
+    .referral-print-table tr { break-inside: avoid; }
+}

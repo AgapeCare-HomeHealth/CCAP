@@ -10,5 +10,7 @@ public sealed record GetPatientsQuery(
     string? Search = null,
     string? Status = null,
     Guid? ClinicianId = null,
-    string SortBy = "Name",
-    bool SortDescending = false) : IRequest<PagedResult<PatientListItemDto>>;
+    Guid? AssignedUserId = null,
+    string SortBy = "ReferralDate",
+    bool SortDescending = true,
+    string? Episode = null) : IRequest<PagedResult<PatientListItemDto>>;

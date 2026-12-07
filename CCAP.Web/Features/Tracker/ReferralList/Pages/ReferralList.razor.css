@@ -1,0 +1,137 @@
+.referral-list-page,.referral-modal-backdrop{--ref-blue:#2459d3;--ref-ink:#17243b;--ref-muted:#68778d;--ref-border:#e5eaf2;--ref-surface:#f7f9fc}
+.referral-list-page{color:var(--ref-ink);padding:clamp(1rem,2vw,1.6rem);background:#fff;border:1px solid var(--ref-border);border-radius:16px;min-height:72vh;box-shadow:0 4px 18px rgba(25,45,80,.035)}
+.referral-list-header{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;margin-bottom:1.35rem}
+.referral-list-header>div:first-child{margin-right:auto}.referral-print-button{border-radius:9px;padding:.68rem 1rem;font-weight:650;white-space:nowrap}
+.referral-eyebrow{font-size:.68rem;letter-spacing:.11em;font-weight:800;color:var(--ref-blue);margin-bottom:.35rem}
+.referral-list-header h2{font-size:1.55rem;font-weight:750;letter-spacing:-.035em;margin:0;color:#18263d}
+.referral-list-header p{margin:.35rem 0 0;color:var(--ref-muted);font-size:.9rem}
+.referral-add-button{border-radius:9px;padding:.68rem 1rem;font-weight:650;box-shadow:0 5px 12px rgba(36,89,211,.14)}
+.referral-filter-panel{padding:1rem 1.1rem;background:var(--ref-surface);border:1px solid var(--ref-border);border-radius:12px;margin-bottom:1.1rem}
+.referral-list-filters{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr)) auto;align-items:end;gap:.8rem;min-width:0}
+.referral-list-filters>*{min-width:0;max-width:100%}
+.referral-list-filters label{display:flex;flex-direction:column;gap:.35rem;min-width:0;margin:0}
+.referral-list-filters label>span{font-size:.7rem;font-weight:750;letter-spacing:.025em;color:#53627a}
+.referral-list-filters .form-control,.referral-list-filters .form-select{width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:40px;border-color:#dce3ed;border-radius:8px;font-size:.82rem;color:#25334b;background-color:#fff}
+.search-control{position:relative}.search-control>i{position:absolute;left:.75rem;top:50%;transform:translateY(-50%);color:#8491a4;z-index:1}.search-control input{padding-left:2.2rem}
+.referral-clear-button{height:40px;max-width:100%;border:1px solid #dce3ed;color:#53627a;border-radius:8px;font-size:.8rem;font-weight:650;padding:0 .85rem;white-space:nowrap}
+.referral-table-heading{display:flex;justify-content:space-between;align-items:center;padding:.25rem .1rem .75rem;gap:1rem}
+.referral-table-heading>div{display:flex;align-items:center;gap:.6rem}.referral-table-heading strong{font-size:.94rem;color:#1f2d43}.referral-table-heading>div span{font-size:.72rem;color:#66768c;background:#f0f3f8;border-radius:20px;padding:.2rem .55rem}.table-hint{font-size:.72rem;color:#7a8799}
+.referral-table-wrap{overflow:auto;border:1px solid #e0e6ef;border-radius:11px;background:#fff;max-height:calc(100vh - 340px);min-height:280px;scrollbar-width:thin;scrollbar-color:#c5cfdd transparent}
+.referral-table{font-size:.76rem;white-space:nowrap;margin:0;min-width:1900px;border-collapse:separate;border-spacing:0}
+.referral-table thead th{background:#f2f5fa;color:#465671;font-size:.68rem;letter-spacing:.035em;text-transform:uppercase;font-weight:800;border-bottom:1px solid #dfe6f0;padding:.8rem .65rem;position:sticky;top:0;z-index:2}
+.referral-table tbody td{padding:.55rem .55rem;border-bottom:1px solid #edf0f5;max-width:240px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;color:#46546b;background:#fff}
+.referral-table tbody tr:last-child td{border-bottom:0}.referral-table tbody tr:hover td{background:#f8faff}
+.row-number{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:7px;background:#f0f3f8;color:#64748b;font-size:.7rem;font-weight:750}
+.referral-patient-name{font-weight:700;color:#1d2b42!important;max-width:190px}
+.referral-call-cell{max-width:190px!important;color:#58677e!important}
+.referral-row-actions{display:flex;gap:.3rem;white-space:nowrap}.referral-row-actions .btn{width:30px;height:30px;padding:0;border-radius:7px}
+.tracker-edit{min-width:135px;max-width:210px;font-size:.75rem;padding:.42rem .5rem;border-color:#e0e6ef;border-radius:7px;color:#33435c;background-color:#fff}
+.tracker-edit:focus{border-color:#7da5f5;box-shadow:0 0 0 .15rem rgba(36,89,211,.1)}
+.tracker-text{min-width:210px}.referral-list-footer{display:flex;justify-content:space-between;align-items:center;padding-top:1rem;color:#66758a;font-size:.78rem}.referral-list-footer .btn{border-radius:7px;font-size:.75rem}.referral-page-number{background:#edf3ff;color:#2459d3;border-radius:7px;padding:.34rem .7rem;font-weight:750}
+.referral-modal-backdrop{position:fixed;inset:0;z-index:1200;background:rgba(15,27,48,.58);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:clamp(.5rem,2vw,1.5rem)}
+.referral-bulk-modal{width:min(1500px,100%);height:auto;max-height:min(94vh,1000px);background:#f8fafd;border:1px solid rgba(255,255,255,.6);border-radius:17px;box-shadow:0 28px 90px rgba(9,22,45,.32);display:flex;flex-direction:column;overflow:hidden}
+.referral-modal-header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;background:#fff;padding:1.35rem 1.6rem 1.15rem;border-bottom:1px solid var(--ref-border)}
+.referral-modal-header h3{font-size:1.35rem;font-weight:780;letter-spacing:-.03em;margin:0;color:#192840}.referral-modal-header p{font-size:.82rem;color:var(--ref-muted);margin:.35rem 0 0}.modal-close{width:36px;height:36px;display:grid;place-items:center;border:1px solid #e1e7ef;background:#fff;border-radius:9px;color:#64748b}.modal-close:hover{background:#f1f4f9;color:#24334b}
+.referral-bulk-toolbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.85rem 1.6rem;background:#fff;border-bottom:1px solid var(--ref-border);font-size:.8rem;color:#64748b}.referral-bulk-toolbar strong{color:#23334c;font-size:.95rem}.referral-bulk-toolbar small{color:#7b8798}.referral-bulk-toolbar .btn{border-radius:8px;font-size:.78rem;font-weight:650}
+.assignment-loading{padding:1rem 1.6rem;color:#61728a;font-size:.82rem;background:#fff}
+.referral-bulk-rows{overflow:auto;flex:0 1 auto;max-height:calc(94vh - 260px);min-height:0;padding:0 1rem .65rem;background:var(--ref-surface);scrollbar-width:thin;scrollbar-color:#bcc8d8 #eef2f7}
+.referral-bulk-rows:focus-visible{outline:2px solid #80a9f7;outline-offset:-3px}
+.referral-bulk-rows::-webkit-scrollbar{width:10px;height:10px}
+.referral-bulk-rows::-webkit-scrollbar-track{background:#eef2f7;border-radius:10px}
+.referral-bulk-rows::-webkit-scrollbar-thumb{background:#bcc8d8;border:2px solid #eef2f7;border-radius:10px}
+.referral-bulk-rows::-webkit-scrollbar-thumb:hover{background:#98a8bd}
+.referral-preview-table{width:100%;min-width:2750px;table-layout:fixed;margin:0;border-collapse:separate;border-spacing:0;background:#fff;color:var(--ref-ink);font-family:inherit;font-size:.78rem;white-space:nowrap}
+.referral-preview-table th,.referral-preview-table td{border-right:1px solid #e1e7f0;border-bottom:1px solid #e1e7f0}
+.referral-preview-table .preview-group-row th{position:sticky;top:0;z-index:3;height:44px;padding:.65rem .75rem;background:#eaf2ff;color:#244b8c;text-align:left;font-size:.7rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase}
+.referral-preview-table .preview-column-row th{position:sticky;top:44px;z-index:2;height:40px;padding:.55rem .55rem;background:#f1f4f8;color:#3b4a60;text-align:left;font-size:.74rem;font-weight:700}
+.referral-preview-table .preview-column-row b{color:#c43f4a}
+.referral-preview-table .preview-index-header{left:0;z-index:5!important}
+.referral-preview-table .preview-actions-header{text-align:center!important}
+.referral-preview-table tbody th,.referral-preview-table tbody td{height:65px;padding:.5rem;background:#fff;vertical-align:middle}
+.referral-preview-table .preview-row-number{position:sticky;left:0;z-index:1;background:#f7f9fc;text-align:center;color:#52637b;font-weight:700}
+.referral-preview-table tbody tr:hover td,.referral-preview-table tbody tr:hover .preview-row-number{background:#f5f8fe}
+.referral-preview-table tbody tr:focus-within td,.referral-preview-table tbody tr:focus-within .preview-row-number{background:#f8faff}
+.referral-preview-table .form-control,.referral-preview-table .form-select{width:100%;min-width:0;height:42px;padding:.4rem .6rem;border:1px solid #d4dce8;border-radius:8px;background-color:#fff;color:#26364d;font-family:inherit;font-size:.78rem;line-height:1.35;color-scheme:light;transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
+.referral-preview-table .form-control::placeholder{color:#8491a4;opacity:1}
+.referral-preview-table .form-control:hover:not(:disabled):not(:focus),.referral-preview-table .form-select:hover:not(:disabled):not(:focus){border-color:#b8c6d9}
+.referral-preview-table .form-control:focus,.referral-preview-table .form-select:focus{border-color:var(--ref-blue);box-shadow:0 0 0 .2rem rgba(36,89,211,.13);outline:0}
+.referral-preview-table .form-control:disabled,.referral-preview-table .form-select:disabled{background-color:#f1f4f8;color:#718096;opacity:1}
+.preview-actions-cell{text-align:center}
+.preview-actions-cell .entry-remove{width:32px;height:32px;margin:0;border:1px solid #dbe3ed;background:#f7f9fc;color:#5c6b80;border-radius:8px;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.preview-actions-cell .entry-remove:hover:not(:disabled){background:#fff1f1;color:#b5414a;border-color:#ffd3d6}
+.preview-actions-cell .entry-remove:disabled{opacity:.35}
+.referral-modal-footer{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 1.5rem;background:#fff;border-top:1px solid var(--ref-border);font-size:.72rem;color:#758196}.referral-modal-footer>span i{color:#29966a}.referral-modal-footer>div{display:flex;gap:.55rem}.referral-modal-footer .btn{border-radius:8px;padding:.58rem .95rem;font-size:.78rem;font-weight:650}
+.referral-detail-modal{width:min(980px,100%);max-height:min(92vh,900px);overflow:auto;background:#f8fafd;border:1px solid rgba(255,255,255,.6);border-radius:17px;box-shadow:0 28px 90px rgba(9,22,45,.32)}
+.referral-detail-grid,.referral-edit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;padding:1.25rem 1.5rem;background:#f8fafd}
+.referral-detail-grid>div{display:flex;flex-direction:column;gap:.25rem;padding:.75rem .85rem;background:#fff;border:1px solid var(--ref-border);border-radius:9px;min-width:0}
+.referral-detail-grid span,.referral-edit-grid label>span{font-size:.68rem;font-weight:750;letter-spacing:.025em;color:#718096;text-transform:uppercase}
+.referral-detail-grid strong{font-size:.82rem;color:#26364d;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600}
+.referral-detail-grid .detail-wide,.referral-edit-grid .edit-wide{grid-column:1/-1}
+.referral-edit-grid{padding-bottom:1.4rem}.referral-edit-grid label{display:flex;flex-direction:column;gap:.35rem;margin:0;min-width:0}.referral-edit-grid .form-control,.referral-edit-grid .form-select{border-color:#dce3ed;border-radius:8px;font-size:.82rem}
+.referral-confirm-modal{width:min(560px,100%)}.archive-confirm-copy{padding:1.3rem 1.5rem;margin:0;color:#52627a;font-size:.88rem}
+@media(max-width:1100px){.referral-list-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.referral-clear-button{justify-self:start}}
+@media(max-width:650px){.referral-list-page{padding:.8rem;border-radius:10px}.referral-list-header{align-items:flex-start;flex-wrap:wrap}.referral-list-header h2{font-size:1.3rem}.referral-list-header p{font-size:.78rem}.referral-add-button,.referral-print-button{white-space:nowrap;padding:.55rem .7rem;font-size:.78rem}.referral-list-filters{grid-template-columns:1fr}.referral-table-heading{align-items:flex-start;flex-direction:column;gap:.3rem}.table-hint{font-size:.67rem}.referral-bulk-modal{max-height:96vh;border-radius:12px}.referral-modal-header{padding:1rem}.referral-bulk-toolbar{padding:.75rem 1rem;align-items:flex-start}.referral-bulk-toolbar small{display:block;margin-top:.2rem}.referral-bulk-rows{max-height:calc(96vh - 250px);padding:0 .5rem .5rem}.referral-modal-footer{align-items:flex-start;flex-direction:column;padding:.8rem 1rem}.referral-modal-footer>div{width:100%;justify-content:flex-end}.referral-list-footer{flex-wrap:wrap}.referral-detail-grid,.referral-edit-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:1rem}.referral-detail-modal{max-height:96vh;border-radius:12px}}
+
+/* Referral tracker status rows: stronger reference-based hues with bold black text. */
+.referral-table tbody tr.status-row > td{
+    transition:background-color .15s ease, filter .15s ease;
+    color:#111111 !important;
+    font-weight:800;
+}
+
+/* Status palette: keep all Non-admit outcomes in the red family.
+   Pro Bono is the only purple status. */
+.referral-table tbody tr.status-discharge > td{background:#F0B866}
+.referral-table tbody tr.status-soc > td{background:#78B58B}
+.referral-table tbody tr.status-ready-soc > td{background:#B8D995}
+.referral-table tbody tr.status-declined > td{background:#D87880}
+.referral-table tbody tr.status-different-hh > td{background:#C95F69}
+.referral-table tbody tr.status-non-admit-insurance > td{background:#E99AA0}
+.referral-table tbody tr.status-non-admit-clinical > td{background:#F0B5B8}
+.referral-table tbody tr.status-dead > td{background:#8FB2DF}
+.referral-table tbody tr.status-expired > td{background:#B88A68}
+.referral-table tbody tr.status-hospital > td{background:#CBD2D9}
+.referral-table tbody tr.status-pro-bono > td{background:#C4A9E2}
+.referral-table tbody tr.status-preauth > td{background:#E8CD63}
+.referral-table tbody tr.status-none > td{background:#BFC6CE}
+
+/* Keep editable controls white and readable against every row color. */
+.referral-table tbody tr.status-row > td .tracker-edit{
+    background-color:#fff !important;
+    color:#111827 !important;
+    font-weight:700;
+    opacity:1;
+}
+.referral-table tbody tr.status-row > td .tracker-edit:disabled{
+    background-color:#F3F4F6 !important;
+    color:#374151 !important;
+    border-color:#D1D5DB;
+    cursor:not-allowed;
+    opacity:1;
+}
+.referral-table tbody tr.status-row > td .tracker-edit:focus{
+    background:#fff !important;
+    color:#111827 !important;
+}
+.referral-table tbody tr.status-row .row-number{
+    background:rgba(255,255,255,.86);
+    color:#111111 !important;
+    font-weight:800;
+}
+.referral-table tbody tr.status-row:hover > td{filter:brightness(.96)}
+.referral-table tbody tr.status-row:focus-within > td{filter:brightness(.985)}
+
+/* Clear, forgiving row actions for users who prefer direct buttons. */
+.referral-table-heading .referral-table-tools{display:flex;align-items:center;justify-content:flex-end;gap:.65rem;flex-wrap:wrap}
+.referral-table-heading .referral-table-tools .table-hint{background:transparent;border-radius:0;padding:0;color:#596a82;font-size:.82rem}
+.referral-table-heading .referral-table-tools .referral-selection-count{background:transparent;padding:0;color:#394b63;font-size:.82rem;font-weight:700}
+.referral-select-column{width:52px;text-align:center!important}
+.referral-select-column input[type=checkbox]{width:24px;height:24px;accent-color:#2459d3;cursor:pointer;vertical-align:middle}
+.referral-table tbody td.referral-select-column{max-width:none;padding:.45rem .65rem}
+.referral-patient-link{border:0;background:transparent;padding:.25rem 0;color:#174ea6;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;font:inherit;font-weight:800;cursor:pointer;text-align:left}
+.referral-patient-link:hover{color:#0c3476;text-decoration-thickness:2px}
+.referral-patient-link:focus-visible,.referral-edit-button:focus-visible,.referral-select-column input:focus-visible{outline:3px solid #7da5f5;outline-offset:3px}
+.referral-table tbody td.referral-row-actions{display:table-cell;max-width:none;overflow:visible;text-align:center}
+.referral-table-tools .btn{min-height:44px;padding:.55rem .9rem;font-size:.88rem;font-weight:700}
+.referral-row-actions .referral-edit-button{width:auto;height:auto;min-width:92px;min-height:44px;padding:.5rem .85rem;border-radius:8px;font-size:.88rem;font-weight:700;white-space:nowrap}
+@media(max-width:650px){.referral-table-heading .referral-table-tools{justify-content:flex-start}.referral-table-heading .referral-table-tools .table-hint{line-height:1.4}.referral-row-actions .referral-edit-button{min-width:100px;min-height:46px}}
