@@ -350,6 +350,7 @@ public sealed class Patient
     {
         InsuranceVerifiedAt = null;
         InsuranceVerifiedByUserId = null;
+        ReturnToPendingForInsuranceReverification();
     }
 
     public void VerifyInsurance(Guid verifiedByUserId)
@@ -372,6 +373,13 @@ public sealed class Patient
         InsuranceVerifiedAt = null;
 
         InsuranceVerifiedByUserId = null;
+        ReturnToPendingForInsuranceReverification();
+    }
+
+    private void ReturnToPendingForInsuranceReverification()
+    {
+        if (Status == PatientStatus.Active)
+            Status = PatientStatus.Pending;
     }
 
     public void UpdateContact(

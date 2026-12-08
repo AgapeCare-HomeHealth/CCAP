@@ -32,6 +32,7 @@ public sealed class GetPatientsQueryHandler
             $"{x.FirstName} {x.MiddleName} {x.LastName}".Replace("  ", " ").Trim(),
             x.MRN,
             !string.IsNullOrWhiteSpace(x.FinalStatus) ? x.FinalStatus :
+                x.DischargeDate.HasValue ? "Discharged" :
                 x.Status == CCAP.Domain.Enums.PatientStatus.Tif ? "TIF" : x.Status.ToString(),
             GetEpisode(x),
             x.PrimaryDiagnosis ?? string.Empty,
@@ -83,6 +84,9 @@ public sealed class GetPatientsQueryHandler
     private static string GetEpisode(Patient patient)
     {
         if (string.Equals(patient.FinalStatus, "Discharged", StringComparison.OrdinalIgnoreCase))
+            return "DISCHARGED";
+
+        if (patient.DischargeDate.HasValue)
             return "DISCHARGED";
 
         var latestRecertDate = GetLatestRecertDate(patient);

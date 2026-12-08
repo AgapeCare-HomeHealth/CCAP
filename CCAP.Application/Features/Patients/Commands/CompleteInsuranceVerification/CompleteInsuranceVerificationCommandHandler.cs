@@ -33,6 +33,13 @@ public sealed class CompleteInsuranceVerificationCommandHandler : IRequestHandle
         }
         if (!compliance.IsCompleted) compliance.Complete(request.VerifiedByUserId);
 
+        var complianceRecords = await _compliance.GetByPatientAsync(request.PatientId, cancellationToken);
+        if (patient.Referrals.Count > 0 &&
+            PatientWorkflowStageRules.IsGroupComplete(patient, complianceRecords, PatientWorkflowStageRules.Admission))
+        {
+            patient.ActivateAfterAdmission();
+        }
+
         await PatientComplianceTaskSynchronizer.EnsureAllAsync(patient, _tasks, _compliance, cancellationToken);
 
         patient.Activities.Add(new Activity(patient.PatientId, request.VerifiedByUserId, "Insurance", "Insurance verification completed", "Insurance was verified."));
