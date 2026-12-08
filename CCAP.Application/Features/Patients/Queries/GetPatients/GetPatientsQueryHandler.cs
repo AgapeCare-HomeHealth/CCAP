@@ -1,6 +1,7 @@
 using CCAP.Application.Abstractions.Persistence;
 using CCAP.Application.Common.Models;
 using CCAP.Application.Features.Patients.DTOs;
+using CCAP.Application.Features.Patients;
 using CCAP.Domain.Entities;
 using MediatR;
 
@@ -102,6 +103,34 @@ public sealed class GetPatientsQueryHandler
         if (patient.RocDate.HasValue)
             return "ROC";
 
-        return patient.Status == CCAP.Domain.Enums.PatientStatus.Active ? "SOC" : string.Empty;
+        return GetCurrentWorkflowStage(patient);
+    }
+
+    private static string GetCurrentWorkflowStage(Patient patient)
+    {
+        static bool AllComplete(Patient p, IEnumerable<string> codes) =>
+            codes.All(code => p.ComplianceRecords.Any(record => record.IsCompleted &&
+                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+        if (patient.Referrals.Count == 0)
+            return "Referral";
+
+        if (!patient.InsuranceVerifiedAt.HasValue)
+            return "Insurance";
+
+        if (!AllComplete(patient, PatientWorkflowStageRules.Admission))
+            return "Admission";
+
+        if (!AllComplete(patient, PatientWorkflowStageRules.Soc))
+            return "SOC";
+
+        if (!AllComplete(patient, PatientWorkflowStageRules.OngoingCare))
+            return "On-Going Care";
+
+        var dischargeWorkStarted = PatientWorkflowStageRules.Discharge
+            .Any(code => patient.ComplianceRecords.Any(record => record.IsCompleted &&
+                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+        return dischargeWorkStarted ? "Discharge" : "Recertification";
     }
 }

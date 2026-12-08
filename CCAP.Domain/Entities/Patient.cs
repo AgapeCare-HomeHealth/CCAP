@@ -467,11 +467,15 @@ public sealed class Patient
 
     public void CompleteCare(
         string finalStatus,
-        Guid finalizedByUserId)
+        Guid finalizedByUserId,
+        bool hadDischargeDateBeforeFinalOutcome)
     {
-        if (Status != PatientStatus.Active)
+        var isPendingDischarge = Status == PatientStatus.Pending &&
+            hadDischargeDateBeforeFinalOutcome &&
+            !string.Equals(finalStatus, "Transferred", StringComparison.OrdinalIgnoreCase);
+        if (Status != PatientStatus.Active && !isPendingDischarge)
             throw new InvalidOperationException(
-                "Only an active patient can complete care.");
+                "Only an active patient, or a pending patient with a previously recorded discharge date, can complete a discharge outcome.");
 
         if (string.IsNullOrWhiteSpace(finalStatus))
             throw new ArgumentException(

@@ -24,6 +24,7 @@ public sealed class CompleteCareCommandHandler : IRequestHandler<CompleteCareCom
     {
         var patient = await _patients.GetByIdForUpdateAsync(request.PatientId, cancellationToken)
             ?? throw new KeyNotFoundException("Patient not found.");
+        var hadDischargeDateBeforeFinalOutcome = patient.DischargeDate.HasValue;
 
         var complianceRecords = await _compliance.GetByPatientAsync(request.PatientId, cancellationToken);
 
@@ -70,7 +71,10 @@ public sealed class CompleteCareCommandHandler : IRequestHandler<CompleteCareCom
             isTransfer ? request.TransferReason ?? patient.TransferReason : patient.TransferReason,
             patient.HighLevelOfCareSpecialNeeds);
 
-        patient.CompleteCare(request.FinalStatus, request.FinalizedByUserId);
+        patient.CompleteCare(
+            request.FinalStatus,
+            request.FinalizedByUserId,
+            hadDischargeDateBeforeFinalOutcome);
         _patients.Update(patient);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
