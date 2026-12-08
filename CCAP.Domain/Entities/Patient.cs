@@ -457,9 +457,12 @@ public sealed class Patient
         TransferReason = Normalize(transferReason);
     }
 
-    public void UpdateStatusFromTifAndRocDates()
+    public void UpdateStatusFromTifAndRocDates(DateOnly? latestRecertDate = null)
     {
-        if (TifDate.HasValue && !RocDate.HasValue && Status == PatientStatus.Active)
+        if (TifDate.HasValue && latestRecertDate.HasValue && latestRecertDate.Value > TifDate.Value && Status == PatientStatus.Tif)
+            Status = PatientStatus.Active;
+        else if (TifDate.HasValue && !RocDate.HasValue && Status == PatientStatus.Active &&
+                 (!latestRecertDate.HasValue || latestRecertDate.Value <= TifDate.Value))
             Status = PatientStatus.Tif;
         else if (TifDate.HasValue && RocDate.HasValue && Status == PatientStatus.Tif)
             Status = PatientStatus.Active;
