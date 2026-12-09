@@ -513,7 +513,7 @@ public sealed class GetPatientWorkflowQueryHandler
                 RocDate = patient.RocDate,
                 RecertDate = patient.RecertDate,
                 PcpPtNotified = patient.PcpPtNotified,
-                DischargeDate = patient.DischargeDate ?? (patient.CareCompletedAt.HasValue ? DateOnly.FromDateTime(patient.CareCompletedAt.Value) : null),
+                DischargeDate = patient.DischargeDate,
                 DischargeFeedback = patient.DischargeFeedback ?? string.Empty,
                 TransferDestination = patient.TransferDestination ?? string.Empty,
                 TransferDate = patient.TransferDate,

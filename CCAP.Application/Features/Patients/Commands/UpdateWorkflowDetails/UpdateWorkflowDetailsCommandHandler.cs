@@ -47,9 +47,6 @@ public sealed class UpdateWorkflowDetailsCommandHandler : IRequestHandler<Update
             all || Is("Discharge") ? r.TransferReason : p.TransferReason,
             Is("SOC") || all ? r.HighLevelOfCareSpecialNeeds : p.HighLevelOfCareSpecialNeeds);
 
-        if (all || Is("OngoingCare"))
-            p.UpdateStatusFromTifAndRocDates();
-
         if (all || Is("Recertification"))
         {
             if (r.RecertificationRecords is not null)
@@ -69,6 +66,22 @@ public sealed class UpdateWorkflowDetailsCommandHandler : IRequestHandler<Update
                         PcpPtNotified = string.IsNullOrWhiteSpace(x.PcpPtNotified) ? null : x.PcpPtNotified.Trim().ToUpperInvariant()
                     })));
             }
+        }
+
+        if (all || Is("OngoingCare") || Is("Recertification"))
+        {
+            var latestRecertDate = p.RecertDate;
+            var recordDates = System.Text.Json.JsonSerializer.Deserialize<List<RecertificationRecordCommandDto>>(p.RecertificationRecordsJson)
+                ?.Where(x => x.ReceivedDate.HasValue)
+                .Select(x => x.ReceivedDate!.Value);
+            if (recordDates is not null)
+            {
+                var latestRecordDate = recordDates.DefaultIfEmpty().Max();
+                if (latestRecordDate != default && (!latestRecertDate.HasValue || latestRecordDate > latestRecertDate.Value))
+                    latestRecertDate = latestRecordDate;
+            }
+
+            p.UpdateStatusFromTifAndRocDates(latestRecertDate);
         }
 
         // Dates, numbers, notes, and dropdowns saved in this section are informational
