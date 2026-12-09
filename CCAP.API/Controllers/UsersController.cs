@@ -41,6 +41,31 @@ public sealed class UsersController : ControllerBase
         return result is null ? NotFound() : Ok(result);
     }
 
+    [HttpGet("coordinator-options")]
+    [Authorize(Policy = PermissionPolicies.PatientsManageAll)]
+    public async Task<IActionResult> GetCoordinatorOptions(CancellationToken cancellationToken)
+    {
+        var coordinators = await _db.ApplicationUsers.AsNoTracking()
+            .Include(user => user.Role)
+            .Where(user => user.IsActive && user.Role.RoleName == "Care Coordinator")
+            .OrderBy(user => user.LastName).ThenBy(user => user.FirstName)
+            .Select(user => new
+            {
+                user.UserId,
+                user.EmployeeNo,
+                user.FirstName,
+                user.LastName,
+                user.Email,
+                user.MobileNo,
+                user.RoleId,
+                user.DisciplineId,
+                Role = user.Role.RoleName,
+                Discipline = user.Discipline == null ? string.Empty : user.Discipline.Name,
+                user.IsActive
+            }).ToListAsync(cancellationToken);
+        return Ok(coordinators);
+    }
+
     [HttpPost]
     [Authorize(Policy = PermissionPolicies.UsersManage)]
     public async Task<IActionResult> CreateUser(
@@ -99,7 +124,7 @@ public sealed class UsersController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = PermissionPolicies.UsersManage)]
+    [Authorize(Policy = PermissionPolicies.UsersDelete)]
     public async Task<IActionResult> DeleteUser(
         Guid id,
         CancellationToken cancellationToken)

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using CCAP.API.Authorization;
 using CCAP.Domain.Entities;
 using CCAP.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -12,13 +13,14 @@ namespace CCAP.API.Controllers;
 
 [ApiController]
 [Route("api/patient-import")]
-[Authorize(Roles = "Administrator")]
+[Authorize]
 public sealed class PatientImportController : ControllerBase
 {
     private readonly AppDbContext _db;
     public PatientImportController(AppDbContext db) => _db = db;
 
     [HttpPost("preview")]
+    [Authorize(Policy = PermissionPolicies.PatientImportManage)]
     [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<IActionResult> Preview(IFormFile file, CancellationToken ct)
     {
@@ -89,6 +91,7 @@ public sealed class PatientImportController : ControllerBase
     }
 
     [HttpPost("{batchId:guid}/confirm")]
+    [Authorize(Policy = PermissionPolicies.PatientImportManage)]
     public async Task<IActionResult> Confirm(Guid batchId, CancellationToken ct)
     {
         var batch = await _db.PatientImportBatches.FirstOrDefaultAsync(x => x.PatientImportBatchId == batchId, ct);
@@ -102,6 +105,7 @@ public sealed class PatientImportController : ControllerBase
     }
 
     [HttpGet("{batchId:guid}")]
+    [Authorize(Policy = PermissionPolicies.PatientImportView)]
     public async Task<IActionResult> Get(Guid batchId, CancellationToken ct)
     {
         var result = await GetBatchSummary(batchId, ct);
@@ -109,6 +113,7 @@ public sealed class PatientImportController : ControllerBase
     }
 
     [HttpGet("{batchId:guid}/logs")]
+    [Authorize(Policy = PermissionPolicies.PatientImportView)]
     public async Task<IActionResult> Logs(Guid batchId, CancellationToken ct)
     {
         var exists = await _db.PatientImportBatches.AnyAsync(x => x.PatientImportBatchId == batchId, ct);
@@ -119,6 +124,7 @@ public sealed class PatientImportController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionPolicies.PatientImportView)]
     public async Task<IActionResult> History(CancellationToken ct)
     {
         var batches = await (from b in _db.PatientImportBatches.AsNoTracking()
@@ -131,6 +137,7 @@ public sealed class PatientImportController : ControllerBase
     }
 
     [HttpGet("{batchId:guid}/errors")]
+    [Authorize(Policy = PermissionPolicies.PatientImportView)]
     public async Task<IActionResult> DownloadErrors(Guid batchId, CancellationToken ct)
     {
         var rows = await _db.PatientImportRows.Where(x => x.PatientImportBatchId == batchId && (x.Status == "Failed" || x.Status == "Duplicate")).OrderBy(x => x.RowNumber).ToListAsync(ct);

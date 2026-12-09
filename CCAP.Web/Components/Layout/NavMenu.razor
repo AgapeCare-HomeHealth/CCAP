@@ -1,5 +1,10 @@
 @code {
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private HashSet<string> _permissions = new(StringComparer.OrdinalIgnoreCase);
+
     [Parameter]
     public bool IsCollapsed { get; set; }
 
@@ -7,6 +12,21 @@
     public bool IsMobileMenuOpen { get; set; }
 
     private bool ShowLabels => !IsCollapsed || IsMobileMenuOpen;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
+        _permissions = state?.User.Claims
+            .Where(claim => claim.Type == "permission")
+            .Select(claim => claim.Value)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase)
+            ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private bool Can(string permission) => _permissions.Contains(permission);
+    private bool CanSeeAdmin => Can("users.view") || Can("roles.view") || Can("lookups.admin.view") ||
+        Can("patient-import.view") || Can("referral-import.view") || Can("calendar-import.view") ||
+        Can("announcements.view") || Can("service-types.view");
 
 }
 
@@ -37,6 +57,8 @@
 
         <div class="menu-group">
 
+            @if (Can("dashboard.view"))
+            {
             <NavLink href="/Dashboard" Match="NavLinkMatch.All" class="nav-item">
                 <i class="bi bi-grid"></i>
 
@@ -45,7 +67,10 @@
                     <span>Dashboard</span>
                 }
             </NavLink>
+            }
 
+            @if (Can("patients.view"))
+            {
             <NavLink href="/patients" Match="NavLinkMatch.All" class="nav-item">
                 <i class="bi bi-people"></i>
                 @if (ShowLabels)
@@ -53,7 +78,10 @@
                     <span>My Patients</span>
                 }
             </NavLink>
+            }
 
+            @if (Can("patients.archived.view"))
+            {
             <NavLink href="/patients/archive" Match="NavLinkMatch.All" class="nav-item">
                 <i class="bi bi-archive"></i>
                 @if (ShowLabels)
@@ -61,9 +89,10 @@
                     <span>Archived Patients</span>
                 }
             </NavLink>
+            }
 
-            <AuthorizeView Roles="Administrator,Care Coordinator">
-                <Authorized>
+            @if (Can("referral-tracker.view"))
+            {
                     <NavLink href="/referrals/list" Match="NavLinkMatch.All" class="nav-item">
                         <i class="bi bi-list-ul"></i>
                         @if (ShowLabels)
@@ -71,8 +100,7 @@
                             <span>Referral Tracker</span>
                         }
                     </NavLink>
-                </Authorized>
-            </AuthorizeView>
+            }
 
         </div>
 
@@ -80,6 +108,8 @@
         <!-- Referrals -->
         <!-- ======================= -->
 
+        @if (Can("referrals.view"))
+        {
         <details class="menu-dropdown" name="ccap-sidebar-menu">
 
             <summary>
@@ -124,6 +154,7 @@
             }
 
         </details>
+        }
 
         <!-- ======================= -->
         <!-- Workflow Tracker -->
@@ -216,6 +247,8 @@
         <!-- Scheduling -->
         <!-- ======================= -->
 
+        @if (Can("scheduling.view"))
+        {
         <details class="menu-dropdown" name="ccap-sidebar-menu">
 
             <summary>
@@ -244,6 +277,7 @@
             }
 
         </details>
+        }
 
 
         <!-- ======================= -->
@@ -253,8 +287,8 @@
         <!-- Admin -->
         <!-- ======================= -->
 
-        <AuthorizeView Roles="Administrator,Admin">
-            <Authorized>
+        @if (CanSeeAdmin)
+        {
                 <details class="menu-dropdown" name="ccap-sidebar-menu">
 
                     <summary>
@@ -279,37 +313,61 @@
 
             @if (ShowLabels)
             {
+                @if (Can("users.view"))
+                {
                 <NavLink href="/admin/users" class="submenu-item">
                     Users
                 </NavLink>
+                }
 
+                @if (Can("patient-import.view"))
+                {
                 <NavLink href="/admin/patient-import" class="submenu-item">
                     <i class="bi bi-file-earmark-spreadsheet me-2"></i>Patient Import
                 </NavLink>
+                }
 
+                @if (Can("referral-import.view"))
+                {
                 <NavLink href="/admin/referral-import" class="submenu-item">
                     <i class="bi bi-file-earmark-arrow-up me-2"></i>Referral Tracker Import
                 </NavLink>
+                }
 
+                @if (Can("calendar-import.view"))
+                {
                 <NavLink href="/admin/calendar-import" class="submenu-item">
                     <i class="bi bi-calendar2-plus me-2"></i>Calendar Import
                 </NavLink>
+                }
 
+                @if (Can("lookups.admin.view"))
+                {
                 <NavLink href="/admin/lookup-options" class="submenu-item">
                     <i class="bi bi-list-check me-2"></i>Lookup Options
                 </NavLink>
+                }
 
+                @if (Can("service-types.view"))
+                {
                 <NavLink href="/admin/service-types" class="submenu-item">
                     <i class="bi bi-clipboard2-pulse me-2"></i>Service / Order Types
                 </NavLink>
+                }
 
+                @if (Can("roles.view"))
+                {
                 <NavLink href="/admin/roles" class="submenu-item">
                     Roles
                 </NavLink>
+                }
 
+                @if (Can("announcements.view"))
+                {
                 <NavLink href="/admin/announcements" class="submenu-item">
                     Announcements
                 </NavLink>
+                }
 
                 @* <NavLink href="/admin/settings" class="submenu-item">
                     Settings
@@ -318,8 +376,7 @@
                     }
 
                 </details>
-            </Authorized>
-        </AuthorizeView>
+        }
 
     </nav>
 

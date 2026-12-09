@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CCAP.Domain.Entities;
+using CCAP.API.Authorization;
 using CCAP.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,13 +11,14 @@ namespace CCAP.API.Controllers;
 
 [ApiController]
 [Route("api/referral-import")]
-[Authorize(Roles = "Administrator")]
+[Authorize]
 public sealed class ReferralImportController : ControllerBase
 {
     private readonly AppDbContext _db;
     public ReferralImportController(AppDbContext db) => _db = db;
 
     [HttpPost("history")]
+    [Authorize(Policy = PermissionPolicies.ReferralImportManage)]
     public async Task<IActionResult> SaveHistory([FromBody] SaveReferralImportRequest request, CancellationToken ct)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out var userId))
@@ -46,6 +48,7 @@ public sealed class ReferralImportController : ControllerBase
     }
 
     [HttpGet("history")]
+    [Authorize(Policy = PermissionPolicies.ReferralImportView)]
     public async Task<IActionResult> History(CancellationToken ct)
     {
         var result = await (from b in _db.ReferralImportBatches.AsNoTracking()
@@ -62,6 +65,7 @@ public sealed class ReferralImportController : ControllerBase
     }
 
     [HttpGet("history/{batchId:guid}")]
+    [Authorize(Policy = PermissionPolicies.ReferralImportView)]
     public async Task<IActionResult> Logs(Guid batchId, CancellationToken ct)
     {
         var batch = await _db.ReferralImportBatches.AsNoTracking()

@@ -9,6 +9,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
+@using System.IdentityModel.Tokens.Jwt
 
 @inject MockDataOptions MockOptions
 @inject AuthenticationService AuthenticationService
@@ -196,14 +197,7 @@
 
             SessionExpirationService.Reset();
 
-            var target =
-                string.IsNullOrWhiteSpace(ReturnUrl) ||
-                !ReturnUrl.StartsWith('/') ||
-                ReturnUrl.StartsWith("//")
-                    ? "/dashboard"
-                    : ReturnUrl;
-
-            Navigation.NavigateTo(target);
+            Navigation.NavigateTo(GetAuthorizedLandingRoute(result, ReturnUrl));
         }
         catch
         {
@@ -214,5 +208,66 @@
         {
             IsLoading = false;
         }
+    }
+
+    private static string GetAuthorizedLandingRoute(LoginResultDto result, string? returnUrl)
+    {
+        if (string.IsNullOrWhiteSpace(result.Token))
+            return "/";
+
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(result.Token);
+        var permissions = token.Claims
+            .Where(claim => claim.Type == "permission")
+            .Select(claim => claim.Value)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        bool Has(string permission) => permissions.Contains(permission);
+
+        if (!string.IsNullOrWhiteSpace(returnUrl) &&
+            returnUrl.StartsWith('/') &&
+            !returnUrl.StartsWith("//") &&
+            CanOpenRoute(returnUrl, Has))
+            return returnUrl;
+
+        if (Has("dashboard.view")) return "/dashboard";
+        if (Has("referral-tracker.view")) return "/referrals/list";
+        if (Has("patients.view")) return "/patients";
+        if (Has("referrals.view")) return "/referrals";
+        if (Has("scheduling.view")) return "/scheduling/calendar";
+        if (Has("users.view")) return "/admin/users";
+        if (Has("roles.view")) return "/admin/roles";
+        if (Has("lookups.admin.view")) return "/admin/lookup-options";
+        if (Has("patient-import.view")) return "/admin/patient-import";
+        if (Has("referral-import.view")) return "/admin/referral-import";
+        if (Has("calendar-import.view")) return "/admin/calendar-import";
+        if (Has("announcements.view")) return "/admin/announcements";
+        if (Has("notifications.view")) return "/notifications/activity";
+        return "/";
+    }
+
+    private static bool CanOpenRoute(string route, Func<string, bool> hasPermission)
+    {
+        var path = route.Split('?', 2)[0];
+        if (path == "/") return true;
+        if (path == "/dashboard" || path.StartsWith("/dashboard/list/", StringComparison.OrdinalIgnoreCase))
+            return hasPermission("dashboard.view");
+        if (path == "/referrals/list") return hasPermission("referral-tracker.view");
+        if (path == "/referrals" || path.StartsWith("/referrals/drafts", StringComparison.OrdinalIgnoreCase))
+            return hasPermission("referrals.view");
+        if (path == "/patients") return hasPermission("patients.view");
+        if (path == "/patients/archive") return hasPermission("patients.archived.view");
+        if (path.StartsWith("/tracker/patient/", StringComparison.OrdinalIgnoreCase))
+            return hasPermission("patients.view");
+        if (path == "/scheduling/calendar") return hasPermission("scheduling.view");
+        if (path == "/notifications/activity") return hasPermission("notifications.view");
+        if (path == "/admin/users") return hasPermission("users.view");
+        if (path == "/admin/roles") return hasPermission("roles.view");
+        if (path == "/admin/lookup-options") return hasPermission("lookups.admin.view");
+        if (path == "/admin/service-types") return hasPermission("service-types.view");
+        if (path == "/admin/patient-import") return hasPermission("patient-import.view");
+        if (path == "/admin/referral-import") return hasPermission("referral-import.view");
+        if (path == "/admin/calendar-import") return hasPermission("calendar-import.view");
+        if (path == "/admin/announcements") return hasPermission("announcements.view");
+        return false;
     }
 }

@@ -102,13 +102,13 @@
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        IsAdministrator = authState.User.IsInRole("Administrator");
+        IsAdministrator = authState.User.IsInRole("Administrator") || authState.User.HasClaim("permission", "patients.view.all");
         CanEditRemarks = authState.User.HasClaim("permission", "patients.manage");
         if (IsAdministrator)
         {
             try
             {
-                CareCoordinators = (await UserService.GetUsersAsync())
+                CareCoordinators = (await UserService.GetCoordinatorOptionsAsync())
                     .Where(x => x.IsActive && string.Equals(x.Role?.Trim(), "Care Coordinator", StringComparison.OrdinalIgnoreCase))
                     .OrderBy(x => x.FullName)
                     .ToList();

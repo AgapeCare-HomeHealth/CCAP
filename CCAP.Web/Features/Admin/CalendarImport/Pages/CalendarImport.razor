@@ -1,5 +1,5 @@
 @page "/admin/calendar-import"
-@attribute [Authorize(Roles = "Administrator,Admin")]
+@attribute [CcapAuthorize(Policy = "calendar-import.view")]
 @using CCAP.Web.Features.Admin.CalendarImport.Models
 @using CCAP.Web.Features.Admin.CalendarImport.Services
 @inject CalendarImportService ImportService

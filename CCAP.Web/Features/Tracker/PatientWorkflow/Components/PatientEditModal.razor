@@ -46,7 +46,7 @@
                                 <input class="form-control" value="@Model.ReferralNumber" readonly />
                                 <div class="form-text">System-generated referral identifier.</div>
                             </div>
-                            @if (IsAdministrator)
+                            @if (CanManageAssignments)
                             {
                                 <div class="col-12"><hr/><h6>Care Coordinator Assignments</h6></div>
                                 <div class="col-md-6">
@@ -75,7 +75,7 @@
                                             <option value="@user.UserId">@user.FullName</option>
                                         }
                                     </select>
-                                    <div class="form-text">Administrator-only assignment for coverage when both Primary and Secondary CCs are unavailable.</div>
+                                    <div class="form-text">Assignment for coverage when both Primary and Secondary CCs are unavailable.</div>
                                 </div>
                             }
 
@@ -141,7 +141,10 @@
                     </div>
 
                     <div class="modal-footer patient-edit-modal-footer">
-                        <button type="button" class="btn btn-outline-warning me-auto" @onclick="NonAdmit" disabled="@Saving">Non-Admit</button>
+                        @if (CanArchive)
+                        {
+                            <button type="button" class="btn btn-outline-warning me-auto" @onclick="NonAdmit" disabled="@Saving">Non-Admit</button>
+                        }
                         <button type="button" class="btn btn-light" @onclick="Close">Cancel</button>
                         <button type="submit" class="btn btn-success" disabled="@Saving">
                             @(Saving ? "Saving..." : "Save Changes")
@@ -157,7 +160,8 @@
     [Parameter] public bool Visible { get; set; }
     [Parameter] public PatientEditModel Model { get; set; } = new();
     [Parameter] public bool Saving { get; set; }
-    [Parameter] public bool IsAdministrator { get; set; }
+    [Parameter] public bool CanManageAssignments { get; set; }
+    [Parameter] public bool CanArchive { get; set; }
     [Parameter] public List<UserDto> Coordinators { get; set; } = [];
     [Parameter] public string? ErrorMessage { get; set; }
     [Parameter] public EventCallback OnSave { get; set; }

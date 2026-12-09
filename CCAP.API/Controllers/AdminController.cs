@@ -58,7 +58,7 @@ public sealed class AdminController : ControllerBase
     }
 
     [HttpDelete("roles/{roleId:guid}")]
-    [Authorize(Policy = PermissionPolicies.RolesManage)]
+    [Authorize(Policy = PermissionPolicies.RolesDelete)]
     public async Task<IActionResult> DeleteRole(
         Guid roleId,
         CancellationToken cancellationToken)
@@ -94,7 +94,7 @@ public sealed class AdminController : ControllerBase
     }
 
     [HttpGet("disciplines")]
-    [Authorize]
+    [Authorize(Policy = PermissionPolicies.UsersView)]
     public async Task<IActionResult> GetDisciplines(CancellationToken cancellationToken) =>
         Ok(await _sender.Send(new GetDisciplinesQuery(), cancellationToken));
     [HttpGet("lookup-options")]
@@ -116,7 +116,7 @@ public sealed class AdminController : ControllerBase
     }
 
     [HttpDelete("lookup-options/{lookupOptionId:guid}")]
-    [Authorize(Policy = PermissionPolicies.LookupOptionsManage)]
+    [Authorize(Policy = PermissionPolicies.LookupOptionsDelete)]
     public async Task<IActionResult> DeleteLookupOption(Guid lookupOptionId, CancellationToken cancellationToken)
     {
         await _sender.Send(new DeleteLookupOptionCommand(lookupOptionId), cancellationToken);
@@ -124,7 +124,7 @@ public sealed class AdminController : ControllerBase
     }
 
     [HttpGet("service-types")]
-    [Authorize(Policy = PermissionPolicies.LookupOptionsView)]
+    [Authorize(Policy = PermissionPolicies.ServiceTypesView)]
     public async Task<IActionResult> GetServiceTypes([FromQuery] bool activeOnly = false, CancellationToken cancellationToken = default) =>
         Ok(await _sender.Send(new GetServiceTypesQuery(activeOnly), cancellationToken));
 
@@ -142,7 +142,7 @@ public sealed class AdminController : ControllerBase
     }
 
     [HttpDelete("service-types/{serviceTypeId:guid}")]
-    [Authorize(Policy = PermissionPolicies.LookupOptionsManage)]
+    [Authorize(Policy = PermissionPolicies.LookupOptionsDelete)]
     public async Task<IActionResult> DeleteServiceType(Guid serviceTypeId, CancellationToken cancellationToken)
     {
         await _sender.Send(new DeleteServiceTypeCommand(serviceTypeId), cancellationToken);

@@ -6,6 +6,7 @@ using CCAP.Application.Features.Referrals.Commands.CreateReferralTrackerEntries;
 using CCAP.Application.Features.Referrals.Commands.SaveReferralDraft;
 using CCAP.Application.Features.Referrals.Commands.UpdateReferralTrackerDetails;
 using CCAP.Application.Features.Referrals.Commands.UpdateReferralTrackerEntry;
+using CCAP.Application.Features.Referrals.Commands.UpdateFirstMarketingCall;
 using CCAP.Application.Features.Referrals.Commands.ArchiveReferralTrackerEntry;
 using CCAP.Application.Features.Referrals.Commands.ArchiveReferralTrackerEntries;
 using CCAP.Application.Features.Referrals.Queries.GetReferralList;
@@ -96,7 +97,7 @@ public sealed class ReferralController : ControllerBase
     }
 
     [HttpGet("assignment-users")]
-    [Authorize(Policy = PermissionPolicies.ReferralTrackerView)]
+    [Authorize(Policy = PermissionPolicies.ReferralTrackerCreate)]
     public async Task<IActionResult> GetReferralAssignmentUsers(CancellationToken cancellationToken)
     {
         var users = await _users.GetAllAsync(cancellationToken);
@@ -124,7 +125,7 @@ public sealed class ReferralController : ControllerBase
     }
 
     [HttpPut("{referralId:guid}/tracker")]
-    [Authorize(Policy = PermissionPolicies.ReferralTrackerView)]
+    [Authorize(Policy = PermissionPolicies.ReferralTrackerManageAssigned)]
     public async Task<IActionResult> UpdateTrackerDetails(
         Guid referralId,
         [FromBody] UpdateReferralTrackerDetailsRequest request,
@@ -142,7 +143,7 @@ public sealed class ReferralController : ControllerBase
         await _sender.Send(new UpdateReferralTrackerDetailsCommand(
             request.ReferralId,
             currentUserId,
-            User.IsInRole("Administrator"),
+            User.IsInRole("Administrator") || User.HasClaim("permission", PermissionPolicies.ReferralTrackerManageAll),
             request.PostedOn,
             request.TrackerStatus,
             request.EstimatedDischargeDate,
@@ -156,7 +157,7 @@ public sealed class ReferralController : ControllerBase
     }
 
     [HttpPut("{referralId:guid}/tracker/full")]
-    [Authorize(Policy = PermissionPolicies.ReferralTrackerAdmin)]
+    [Authorize(Policy = PermissionPolicies.ReferralTrackerManageAll)]
     public async Task<IActionResult> UpdateAllTrackerDetails(
         Guid referralId,
         [FromBody] UpdateReferralTrackerEntryRequest request,
@@ -185,8 +186,26 @@ public sealed class ReferralController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{referralId:guid}/tracker/first-marketing-call")]
+    [Authorize(Policy = PermissionPolicies.ReferralTrackerMarketingNoteEdit)]
+    public async Task<IActionResult> UpdateFirstMarketingCall(
+        Guid referralId,
+        [FromBody] UpdateFirstMarketingCallRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (referralId != request.ReferralId)
+            return BadRequest(new { message = "Tracker identifier does not match the request." });
+
+        await _sender.Send(new UpdateFirstMarketingCallCommand(
+            request.ReferralId,
+            request.FirstMarketingCall), cancellationToken);
+        return NoContent();
+    }
+
+    public sealed record UpdateFirstMarketingCallRequest(Guid ReferralId, string? FirstMarketingCall);
+
     [HttpDelete("{referralId:guid}/tracker")]
-    [Authorize(Policy = PermissionPolicies.ReferralTrackerAdmin)]
+    [Authorize(Policy = PermissionPolicies.ReferralTrackerArchive)]
     public async Task<IActionResult> ArchiveTrackerEntry(
         Guid referralId,
         CancellationToken cancellationToken)
@@ -204,7 +223,7 @@ public sealed class ReferralController : ControllerBase
     }
 
     [HttpPost("tracker/archive")]
-    [Authorize(Policy = PermissionPolicies.ReferralTrackerAdmin)]
+    [Authorize(Policy = PermissionPolicies.ReferralTrackerArchive)]
     public async Task<IActionResult> ArchiveTrackerEntries(
         [FromBody] ArchiveReferralTrackerEntriesRequest request,
         CancellationToken cancellationToken)
@@ -222,7 +241,7 @@ public sealed class ReferralController : ControllerBase
     }
 
     [HttpPost("tracker")]
-    [Authorize(Policy = PermissionPolicies.ReferralTrackerManage)]
+    [Authorize(Policy = PermissionPolicies.ReferralTrackerCreate)]
     public async Task<IActionResult> CreateTrackerEntries(
         [FromBody] List<CCAP.Application.Features.Referrals.DTOs.CreateReferralTrackerEntryRequest> requests,
         CancellationToken cancellationToken)

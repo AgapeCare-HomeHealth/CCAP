@@ -1,4 +1,5 @@
 using CCAP.API.Contracts.Announcements;
+using CCAP.API.Authorization;
 using System.Security.Claims;
 using CCAP.Application.Features.Announcements.Commands.CreateAnnouncement;
 using CCAP.Application.Features.Announcements.Queries.GetAnnouncements;
@@ -23,6 +24,7 @@ public sealed class AnnouncementsController
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionPolicies.AnnouncementsView)]
     public async Task<IActionResult> Get(
         CancellationToken cancellationToken)
     {
@@ -35,7 +37,7 @@ public sealed class AnnouncementsController
     }
 
     [HttpPost]
-    [Authorize(Roles = "Administrator")]
+    [Authorize(Policy = PermissionPolicies.AnnouncementsManage)]
     public async Task<IActionResult> Create(
         CreateAnnouncementRequest request,
         CancellationToken cancellationToken)

@@ -23,6 +23,13 @@ public sealed class UserServices
         return await _api.GetFromJsonAsync<List<UserDto>>("api/users", cancellationToken) ?? [];
     }
 
+    public async Task<List<UserDto>> GetCoordinatorOptionsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_options.Enabled)
+            return _mock.Users.Where(x => x.IsActive && string.Equals(x.Role, "Care Coordinator", StringComparison.OrdinalIgnoreCase)).Select(Clone).ToList();
+        return await _api.GetFromJsonAsync<List<UserDto>>("api/users/coordinator-options", cancellationToken) ?? [];
+    }
+
     public async Task<UserDto?> GetUserAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         if (_options.Enabled) return _mock.Users.Where(x => x.UserId == userId).Select(Clone).FirstOrDefault();
