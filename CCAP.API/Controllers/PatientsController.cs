@@ -364,7 +364,15 @@ public sealed class PatientsController : ControllerBase
             {
                 Id = x.Id == Guid.Empty ? Guid.NewGuid() : x.Id,
                 ReceivedDate = x.ReceivedDate,
-                PcpPtNotified = x.PcpPtNotified
+                PcpPtNotified = x.PcpPtNotified,
+                OngoingCareCaseMixType = x.OngoingCareCaseMixType,
+                OngoingCareTifDate = x.OngoingCareTifDate,
+                OngoingCareRocDate = x.OngoingCareRocDate,
+                OngoingCareItems = x.OngoingCareItems?.Select(item => new RecertificationOngoingCareItemCommandDto
+                {
+                    RequirementCode = item.RequirementCode,
+                    Status = item.Status
+                }).ToList()
             }).ToList(), request.HighLevelOfCareSpecialNeeds), cancellationToken);
         return NoContent();
     }

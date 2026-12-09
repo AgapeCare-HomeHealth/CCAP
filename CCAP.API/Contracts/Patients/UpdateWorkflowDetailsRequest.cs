@@ -7,4 +7,14 @@ public sealed class RecertificationRecordRequest
     public Guid Id { get; set; }
     public DateOnly? ReceivedDate { get; set; }
     public string? PcpPtNotified { get; set; }
+    public string? OngoingCareCaseMixType { get; set; }
+    public DateOnly? OngoingCareTifDate { get; set; }
+    public DateOnly? OngoingCareRocDate { get; set; }
+    public List<RecertificationOngoingCareItemRequest>? OngoingCareItems { get; set; }
+}
+
+public sealed class RecertificationOngoingCareItemRequest
+{
+    public string RequirementCode { get; set; } = "";
+    public string? Status { get; set; }
 }

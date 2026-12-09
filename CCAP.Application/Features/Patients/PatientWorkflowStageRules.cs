@@ -26,6 +26,12 @@ internal static class PatientWorkflowStageRules
     [
         "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL"
     ];
+
+    internal static readonly string[] RecertificationCycleRequirements =
+    [
+        "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL",
+        "POC_CREATED", "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"
+    ];
     // Recertification is now tracked as repeatable records on the patient workflow
     // details, rather than as a single Yes/No compliance requirement. This legacy
     // stage remains a transition checkpoint after Ongoing Care; it must not require
@@ -41,8 +47,34 @@ internal static class PatientWorkflowStageRules
     internal static bool IsGroupComplete(Patient patient, IEnumerable<ComplianceRecord> records, IEnumerable<string> codes)
     {
         var items = records.ToList();
-        return codes.All(code => items.Any(item => item.IsCompleted &&
+        var requirementCodes = codes.ToArray();
+        var checklistComplete = requirementCodes.All(code => items.Any(item => item.IsCompleted &&
             string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+        if (!checklistComplete)
+            return false;
+
+        if (!OngoingCare.All(code => requirementCodes.Contains(code, StringComparer.OrdinalIgnoreCase)))
+            return true;
+
+        try
+        {
+            var recertificationRecords = System.Text.Json.JsonSerializer
+                .Deserialize<List<Commands.UpdateWorkflowDetails.RecertificationRecordCommandDto>>(
+                    patient.RecertificationRecordsJson) ?? [];
+
+            return recertificationRecords
+                .Where(record => record.OngoingCareItems is { Count: > 0 })
+                .All(record => RecertificationCycleRequirements.All(code =>
+                record.OngoingCareItems?.Any(item =>
+                    string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase) &&
+                    (string.Equals(item.Status, "YES", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(item.Status, "N/A", StringComparison.OrdinalIgnoreCase))) == true));
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 
 }

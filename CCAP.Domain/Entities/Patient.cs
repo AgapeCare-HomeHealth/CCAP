@@ -473,12 +473,13 @@ public sealed class Patient
         Guid finalizedByUserId,
         bool hadDischargeDateBeforeFinalOutcome)
     {
-        var isPendingDischarge = Status == PatientStatus.Pending &&
+        var isOpenDischargeEpisode =
             hadDischargeDateBeforeFinalOutcome &&
+            Status is not (PatientStatus.Completed or PatientStatus.Cancelled or PatientStatus.Archived) &&
             !string.Equals(finalStatus, "Transferred", StringComparison.OrdinalIgnoreCase);
-        if (Status != PatientStatus.Active && !isPendingDischarge)
+        if (Status != PatientStatus.Active && !isOpenDischargeEpisode)
             throw new InvalidOperationException(
-                "Only an active patient, or a pending patient with a previously recorded discharge date, can complete a discharge outcome.");
+                "Only an active patient, or an open patient with a previously recorded discharge date, can complete a discharge outcome.");
 
         if (string.IsNullOrWhiteSpace(finalStatus))
             throw new ArgumentException(

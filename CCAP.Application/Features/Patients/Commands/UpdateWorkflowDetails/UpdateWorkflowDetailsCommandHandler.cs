@@ -56,6 +56,17 @@ public sealed class UpdateWorkflowDetailsCommandHandler : IRequestHandler<Update
                     if (item.PcpPtNotified is not null &&
                         item.PcpPtNotified is not ("YES" or "NO" or "N/A"))
                         throw new InvalidOperationException("PCP & PT Notified must be YES, NO, or N/A.");
+
+                    foreach (var careItem in item.OngoingCareItems ?? [])
+                    {
+                        if (!PatientWorkflowStageRules.RecertificationCycleRequirements.Contains(
+                                careItem.RequirementCode, StringComparer.OrdinalIgnoreCase))
+                            throw new InvalidOperationException("An On-Going Care checklist item is invalid.");
+
+                        if (!string.IsNullOrWhiteSpace(careItem.Status) &&
+                            careItem.Status.Trim().ToUpperInvariant() is not ("YES" or "NO" or "N/A"))
+                            throw new InvalidOperationException("On-Going Care status must be Yes, No, or N/A.");
+                    }
                 }
 
                 p.SetRecertificationRecordsJson(System.Text.Json.JsonSerializer.Serialize(
@@ -63,7 +74,19 @@ public sealed class UpdateWorkflowDetailsCommandHandler : IRequestHandler<Update
                     {
                         x.Id,
                         x.ReceivedDate,
-                        PcpPtNotified = string.IsNullOrWhiteSpace(x.PcpPtNotified) ? null : x.PcpPtNotified.Trim().ToUpperInvariant()
+                        PcpPtNotified = string.IsNullOrWhiteSpace(x.PcpPtNotified) ? null : x.PcpPtNotified.Trim().ToUpperInvariant(),
+                        OngoingCareCaseMixType = x.OngoingCareCaseMixType?.Trim() ?? string.Empty,
+                        x.OngoingCareTifDate,
+                        x.OngoingCareRocDate,
+                        OngoingCareItems = x.OngoingCareItems is { Count: > 0 }
+                            ? PatientWorkflowStageRules.RecertificationCycleRequirements.Select(code => new
+                            {
+                                RequirementCode = code,
+                                Status = x.OngoingCareItems
+                                    .FirstOrDefault(item => string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase))?
+                                    .Status?.Trim().ToUpperInvariant()
+                            }).ToList()
+                            : []
                     })));
             }
         }

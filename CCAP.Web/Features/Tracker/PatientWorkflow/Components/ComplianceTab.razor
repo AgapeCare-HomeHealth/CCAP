@@ -150,6 +150,44 @@
                       <button type="button" class="btn btn-sm btn-outline-danger recertification-remove-btn" title="Remove this record" aria-label="Remove recertification @(index + 1)" @onclick="() => RemoveRecertificationRow(row.Id)"><i class="bi bi-trash" aria-hidden="true"></i></button>
                     </td>
                   </tr>
+                  @if (row.OngoingCareItems.Count > 0)
+                  {
+                  <tr class="recertification-cycle-details-row">
+                    <td colspan="4">
+                      <div class="recertification-cycle-details">
+                        <div class="recertification-cycle-heading">On-Going Care for Recertification #@(index + 1)</div>
+                        <div class="row g-3 mb-3">
+                          <div class="col-md-4">
+                            <label class="form-label">Case Mix Type</label>
+                            <select class="form-select" @bind="row.OngoingCareCaseMixType">
+                              <option value="">Not recorded</option>
+                              @foreach (var option in CaseMixOptions)
+                              {
+                                <option value="@option.Code">@option.DisplayName</option>
+                              }
+                            </select>
+                          </div>
+                          <DateField Label="TIF Date" Value="@row.OngoingCareTifDate" ValueChanged="@(value => row.OngoingCareTifDate = value)" />
+                          <DateField Label="ROC Date" Value="@row.OngoingCareRocDate" ValueChanged="@(value => row.OngoingCareRocDate = value)" />
+                        </div>
+                        <div class="row g-3">
+                          @foreach (var item in row.OngoingCareItems)
+                          {
+                            <div class="col-lg-4" @key="(row.Id, item.RequirementCode)">
+                              <label class="form-label">@GetRecertificationOngoingCareLabel(item.RequirementCode)</label>
+                              <select class="form-select form-select-sm" @bind="item.Status" aria-label="@GetRecertificationOngoingCareLabel(item.RequirementCode) status for recertification @(index + 1)">
+                                <option value="">Select status...</option>
+                                <option value="YES">Yes — Complete</option>
+                                <option value="NO">No — Outstanding</option>
+                                <option value="N/A">N/A — Complete</option>
+                              </select>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -184,10 +222,26 @@
  private int RecertificationPendingCount => RecertificationCount - RecertificationCompleteCount - RecertificationOutstandingCount;
  private static bool IsCompleteRecertificationStatus(string? status) => string.Equals(status, "YES", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "N/A", StringComparison.OrdinalIgnoreCase);
  protected override async Task OnInitializedAsync(){ try{ CaseMixOptions = await LookupService.GetAsync("CaseMixType", true); } catch { CaseMixOptions = []; } }
+ protected override void OnParametersSet()
+ {
+     foreach (var record in RecertificationRecords)
+     {
+         record.OngoingCareItems ??= [];
+         if (record.OngoingCareItems.Count == 0)
+             continue;
+
+         foreach (var code in RecertificationCycleRequirementCodes)
+         {
+             if (!record.OngoingCareItems.Any(item => string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase)))
+                 record.OngoingCareItems.Add(new RecertificationOngoingCareItemDto { RequirementCode = code });
+         }
+     }
+ }
  private IEnumerable<ComplianceItemDto> Items => Workflow.ComplianceItems ?? [];
  private static readonly string[] AdmissionRequirementCodes = ["PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED"];
  private static readonly string[] SocRequirementCodes = ["DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "POC_SIGNED", "ORDERS_SIGNED", "DOCS_UPLOADED"];
  private static readonly string[] OngoingCareRequirementCodes = ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL"];
+ private static readonly string[] RecertificationCycleRequirementCodes = ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL", "POC_CREATED", "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"];
 
  private static readonly string[] DischargeRequirementCodes = ["DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"];
  private IEnumerable<ComplianceItemDto> ByCodes(IEnumerable<string> codes) => Items.Where(x => codes.Contains(x.RequirementCode, StringComparer.OrdinalIgnoreCase));
@@ -195,6 +249,17 @@
  private IEnumerable<ComplianceItemDto> SocStageItems => ByCodes(SocRequirementCodes);
  private IEnumerable<ComplianceItemDto> OngoingCareStageItems => ByCodes(OngoingCareRequirementCodes);
  private IEnumerable<ComplianceItemDto> DischargeStageItems => ByCodes(DischargeRequirementCodes);
+ private static string GetRecertificationOngoingCareLabel(string code) => code switch
+ {
+     "CASE_MIX_IDENTIFIED" => "Case Mix Identified",
+     "CASE_MIX_PLOTTED" => "Case Mix Plotted",
+     "QA_APPROVAL" => "QA Approval — PO/POC Ready for Faxing",
+     "POC_CREATED" => "POC Created",
+     "POC_SIGNED" => "POC Signed",
+     "DOCS_UPLOADED" => "Docs Uploaded",
+     "ORDERS_SIGNED" => "Orders Signed by PCP",
+     _ => code
+ };
  private async Task HandleComplianceStatusChanged(string code, string? status)
  {
      if (status is "Yes" or "No" or "N/A") await SaveComplianceStatusAsync(code, status);
@@ -229,7 +294,13 @@
  }
  private void AddRecertificationRow()
  {
-     Workflow.WorkflowDetails.RecertificationRecords.Add(new RecertificationRecordDto { Id = Guid.NewGuid() });
+     Workflow.WorkflowDetails.RecertificationRecords.Add(new RecertificationRecordDto
+     {
+         Id = Guid.NewGuid(),
+         OngoingCareItems = RecertificationCycleRequirementCodes
+             .Select(code => new RecertificationOngoingCareItemDto { RequirementCode = code })
+             .ToList()
+     });
  }
  private void RemoveRecertificationRow(Guid id)
  {

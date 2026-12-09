@@ -124,7 +124,8 @@ public sealed class GetPatientsQueryHandler
         if (!AllComplete(patient, PatientWorkflowStageRules.Soc))
             return "SOC";
 
-        if (!AllComplete(patient, PatientWorkflowStageRules.OngoingCare))
+        if (!PatientWorkflowStageRules.IsGroupComplete(
+                patient, patient.ComplianceRecords, PatientWorkflowStageRules.OngoingCare))
             return "On-Going Care";
 
         var dischargeWorkStarted = PatientWorkflowStageRules.Discharge

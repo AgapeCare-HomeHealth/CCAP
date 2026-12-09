@@ -501,7 +501,7 @@ public sealed class GetPatientWorkflowQueryHandler
 
             WorkflowDetails = new WorkflowDetailsResponseDto
             {
-                RecertificationRecords = System.Text.Json.JsonSerializer.Deserialize<List<RecertificationRecordResponseDto>>(patient.RecertificationRecordsJson) ?? [],
+                RecertificationRecords = GetRecertificationRecords(patient),
                 PreAuthDueDate = patient.PreAuthDueDate,
                 NumberOfVisits = patient.NumberOfVisits,
                 CaseMixType = patient.CaseMixType ?? string.Empty,
@@ -534,6 +534,33 @@ public sealed class GetPatientWorkflowQueryHandler
             age--;
 
         return Math.Max(age, 0);
+    }
+
+    private static List<RecertificationRecordResponseDto> GetRecertificationRecords(Patient patient)
+    {
+        var records = System.Text.Json.JsonSerializer
+            .Deserialize<List<RecertificationRecordResponseDto>>(patient.RecertificationRecordsJson) ?? [];
+
+        foreach (var record in records)
+        {
+            record.OngoingCareItems ??= [];
+            if (record.OngoingCareItems.Count == 0)
+                continue;
+
+            foreach (var code in PatientWorkflowStageRules.RecertificationCycleRequirements)
+            {
+                if (!record.OngoingCareItems.Any(item =>
+                        string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase)))
+                {
+                    record.OngoingCareItems.Add(new RecertificationOngoingCareItemResponseDto
+                    {
+                        RequirementCode = code
+                    });
+                }
+            }
+        }
+
+        return records;
     }
 
     private static string BuildAddress(Patient patient)
@@ -588,7 +615,8 @@ public sealed class GetPatientWorkflowQueryHandler
             && AllComplete(patient, admissionRequirementCodes);
         var socCompleted = admissionCompleted && AllComplete(patient, socRequirementCodes);
         var ongoingCareCompleted = socCompleted
-            && AllComplete(patient, ongoingCareRequirementCodes);
+            && PatientWorkflowStageRules.IsGroupComplete(
+                patient, patient.ComplianceRecords, ongoingCareRequirementCodes);
         var dischargeWorkStarted = dischargeRequirementCodes
             .Any(code => IsComplianceCompleted(patient, code));
         var recertCompleted = ongoingCareCompleted
