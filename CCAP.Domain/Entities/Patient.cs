@@ -176,6 +176,12 @@ public sealed class Patient
             Status = PatientStatus.Active;
     }
 
+    public void ReturnToPendingForAdmission()
+    {
+        if (Status == PatientStatus.Active)
+            Status = PatientStatus.Pending;
+    }
+
     public void MarkAsTif()
     {
         if (Status is PatientStatus.Pending or PatientStatus.Active)

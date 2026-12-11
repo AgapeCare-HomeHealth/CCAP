@@ -34,7 +34,8 @@ public sealed class GetPatientsQueryHandler
             x.MRN,
             !string.IsNullOrWhiteSpace(x.FinalStatus) ? x.FinalStatus :
                 x.DischargeDate.HasValue ? "Discharged" :
-                x.Status == CCAP.Domain.Enums.PatientStatus.Tif ? "TIF" : x.Status.ToString(),
+                x.Status == CCAP.Domain.Enums.PatientStatus.Tif ? "TIF" :
+                x.Status == CCAP.Domain.Enums.PatientStatus.OnHold ? "On Hold" : x.Status.ToString(),
             GetEpisode(x),
             x.PrimaryDiagnosis ?? string.Empty,
             x.Clinician is null ? string.Empty : $"{x.Clinician.FirstName} {x.Clinician.LastName}",
@@ -50,7 +51,8 @@ public sealed class GetPatientsQueryHandler
             x.TifDate,
             x.Referrals.OrderByDescending(referral => referral.ReferralDate)
                 .Select(referral => referral.InternalNotes)
-                .FirstOrDefault() ?? string.Empty)).ToList();
+                .FirstOrDefault() ?? string.Empty,
+            PatientWorkflowStageRules.CountOutstandingItems(x))).ToList();
 
         return new PagedResult<PatientListItemDto>
         {
@@ -83,55 +85,5 @@ public sealed class GetPatientsQueryHandler
     }
 
     private static string GetEpisode(Patient patient)
-    {
-        if (string.Equals(patient.FinalStatus, "Discharged", StringComparison.OrdinalIgnoreCase))
-            return "DISCHARGED";
-
-        if (patient.DischargeDate.HasValue)
-            return "DISCHARGED";
-
-        var latestRecertDate = GetLatestRecertDate(patient);
-        DateOnly? latestTifOrRocDate = new DateOnly?[] { patient.TifDate, patient.RocDate }.Max();
-
-        if (latestRecertDate.HasValue &&
-            (!latestTifOrRocDate.HasValue || latestRecertDate.Value > latestTifOrRocDate.Value))
-            return "RECERT";
-
-        if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
-            return "TIF";
-
-        if (patient.RocDate.HasValue)
-            return "ROC";
-
-        return GetCurrentWorkflowStage(patient);
-    }
-
-    private static string GetCurrentWorkflowStage(Patient patient)
-    {
-        static bool AllComplete(Patient p, IEnumerable<string> codes) =>
-            codes.All(code => p.ComplianceRecords.Any(record => record.IsCompleted &&
-                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
-
-        if (patient.Referrals.Count == 0)
-            return "Referral";
-
-        if (!patient.InsuranceVerifiedAt.HasValue)
-            return "Insurance";
-
-        if (!AllComplete(patient, PatientWorkflowStageRules.Admission))
-            return "Admission";
-
-        if (!AllComplete(patient, PatientWorkflowStageRules.Soc))
-            return "SOC";
-
-        if (!PatientWorkflowStageRules.IsGroupComplete(
-                patient, patient.ComplianceRecords, PatientWorkflowStageRules.OngoingCare))
-            return "On-Going Care";
-
-        var dischargeWorkStarted = PatientWorkflowStageRules.Discharge
-            .Any(code => patient.ComplianceRecords.Any(record => record.IsCompleted &&
-                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
-
-        return dischargeWorkStarted ? "Discharge" : "Recertification";
-    }
+        => PatientWorkflowStageRules.GetMilestone(patient);
 }

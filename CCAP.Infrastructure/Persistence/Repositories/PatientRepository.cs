@@ -130,10 +130,34 @@ public sealed class PatientRepository : IPatientRepository
                 (x.PrimaryDiagnosis != null && x.PrimaryDiagnosis.Contains(term)));
         }
 
-        if (!string.IsNullOrWhiteSpace(status) &&
-            Enum.TryParse<CCAP.Domain.Enums.PatientStatus>(status, true, out var parsedStatus))
+        if (string.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(x => x.Status == parsedStatus);
+            query = query.Where(x => x.Status == CCAP.Domain.Enums.PatientStatus.Archived);
+        }
+        else if (string.Equals(status, "Discharged", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(x =>
+                string.IsNullOrEmpty(x.FinalStatus) &&
+                x.DischargeDate.HasValue &&
+                x.Status != CCAP.Domain.Enums.PatientStatus.Completed &&
+                x.Status != CCAP.Domain.Enums.PatientStatus.Cancelled &&
+                x.Status != CCAP.Domain.Enums.PatientStatus.Archived);
+        }
+        else if (!string.IsNullOrWhiteSpace(status) &&
+                 Enum.TryParse<CCAP.Domain.Enums.PatientStatus>(status, true, out var parsedStatus) &&
+                 parsedStatus is CCAP.Domain.Enums.PatientStatus.Active or
+                     CCAP.Domain.Enums.PatientStatus.Pending or
+                     CCAP.Domain.Enums.PatientStatus.Tif or
+                     CCAP.Domain.Enums.PatientStatus.OnHold)
+        {
+            query = query.Where(x =>
+                x.Status == parsedStatus &&
+                string.IsNullOrEmpty(x.FinalStatus) &&
+                !x.DischargeDate.HasValue);
+        }
+        else if (!string.IsNullOrWhiteSpace(status))
+        {
+            query = query.Where(_ => false);
         }
         else
         {
@@ -185,61 +209,10 @@ public sealed class PatientRepository : IPatientRepository
     }
 
     private static bool MatchesEpisode(Patient patient, string episode)
-    {
-        var latestRecertDate = GetLatestRecertDate(patient);
-        DateOnly? latestTifOrRocDate = new DateOnly?[] { patient.TifDate, patient.RocDate }.Max();
-        var isRecert = latestRecertDate.HasValue &&
-            (!latestTifOrRocDate.HasValue || latestRecertDate.Value > latestTifOrRocDate.Value);
-        var isTif = patient.TifDate.HasValue && !patient.RocDate.HasValue;
-        var isRoc = patient.RocDate.HasValue;
-
-        if (string.Equals(episode, "RECERT", StringComparison.OrdinalIgnoreCase))
-            return isRecert;
-        if (isRecert)
-            return false;
-
-        if (string.Equals(episode, "TIF", StringComparison.OrdinalIgnoreCase))
-            return isTif;
-        if (string.Equals(episode, "ROC", StringComparison.OrdinalIgnoreCase))
-            return isRoc;
-        if (string.Equals(episode, "SOC", StringComparison.OrdinalIgnoreCase))
-            return patient.Status == CCAP.Domain.Enums.PatientStatus.Active && !isRecert && !isTif && !isRoc;
-
-        return false;
-    }
-
-    private static DateOnly? GetLatestRecertDate(Patient patient)
-    {
-        var dates = new List<DateOnly>();
-        if (patient.RecertDate.HasValue)
-            dates.Add(patient.RecertDate.Value);
-
-        try
-        {
-            using var document = System.Text.Json.JsonDocument.Parse(patient.RecertificationRecordsJson);
-            if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
-            {
-                foreach (var record in document.RootElement.EnumerateArray())
-                {
-                    foreach (var property in record.EnumerateObject())
-                    {
-                        if (string.Equals(property.Name, "ReceivedDate", StringComparison.OrdinalIgnoreCase) &&
-                            property.Value.ValueKind == System.Text.Json.JsonValueKind.String &&
-                            DateOnly.TryParse(property.Value.GetString(), out var receivedDate))
-                        {
-                            dates.Add(receivedDate);
-                        }
-                    }
-                }
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            // Keep the legacy single-date value if a historical JSON payload is invalid.
-        }
-
-        return dates.Count == 0 ? null : dates.Max();
-    }
+        => string.Equals(
+            CCAP.Application.Features.Patients.PatientWorkflowStageRules.GetMilestone(patient),
+            episode,
+            StringComparison.OrdinalIgnoreCase);
 
     public Task<List<Patient>> GetAllAsync(
         CancellationToken cancellationToken)

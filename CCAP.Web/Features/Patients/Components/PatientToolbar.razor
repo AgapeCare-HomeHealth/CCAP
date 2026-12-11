@@ -24,16 +24,33 @@
             <small id="patient-search-help">For example, enter a patient name or diagnosis.</small>
         </div>
 
+        @if (!HideStatusFilter)
+        {
+            <div class="patient-filter-field">
+                <label for="patient-status">STATUS</label>
+                <select id="patient-status" class="form-select" @bind="DraftFilter.Status">
+                    <option value="">All statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Tif">TIF</option>
+                    <option value="OnHold">On Hold</option>
+                    <option value="Discharged">Discharged</option>
+                </select>
+            </div>
+        }
+
         @if (!HideEpisodeFilter)
         {
             <div class="patient-filter-field">
                 <label for="patient-episode">Milestone</label>
                 <select id="patient-episode" class="form-select" @bind="DraftFilter.Episode">
-                    <option value="">All episodes</option>
+                    <option value="">All milestones</option>
                     <option value="RECERT">RECERT</option>
                     <option value="TIF">TIF</option>
                     <option value="ROC">ROC</option>
                     <option value="SOC">SOC</option>
+                    <option value="On-Going Care">On-Going Care</option>
+                    <option value="DC CLOSEOUT">DC Closeout</option>
                 </select>
             </div>
         }
@@ -83,6 +100,7 @@
     [Parameter] public PatientListQuery Filter { get; set; } = new();
     [Parameter] public EventCallback<PatientListQuery> OnFilter { get; set; }
     [Parameter] public bool HideEpisodeFilter { get; set; }
+    [Parameter] public bool HideStatusFilter { get; set; }
     [Parameter] public bool ShowCareCoordinatorFilter { get; set; }
     [Parameter] public List<CCAP.Web.Features.Admin.Users.Models.UserDto> CareCoordinators { get; set; } = [];
 
@@ -128,7 +146,7 @@
     private PatientListQuery CreateAppliedFilter() => new()
     {
         Search = SearchText.Trim(),
-        Status = Filter.Status,
+        Status = HideStatusFilter ? Filter.Status : DraftFilter.Status,
         Episode = HideEpisodeFilter ? Filter.Episode : DraftFilter.Episode,
         ClinicianId = DraftFilter.ClinicianId,
         AssignedCoordinatorId = DraftFilter.AssignedCoordinatorId,
@@ -143,7 +161,7 @@
         SearchText = string.Empty;
         DraftFilter = new PatientListQuery
         {
-            Status = Filter.Status,
+            Status = HideStatusFilter ? Filter.Status : string.Empty,
             Episode = HideEpisodeFilter ? Filter.Episode : string.Empty,
             SortBy = "ReferralDate",
             SortDescending = false

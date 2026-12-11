@@ -43,6 +43,10 @@
                             <i class="bi bi-dash"></i>
                             break;
 
+                        case WorkflowStatus.Blocked:
+                            <i class="bi bi-exclamation-lg"></i>
+                            break;
+
                         default:
                             <i class="bi bi-circle"></i>
                             break;
@@ -60,8 +64,16 @@
                     @stage.Description
                 </div>
 
-                <span class="badge rounded-pill @GetStageBadgeClass(stage.Status)">
-                    @GetStageStatusLabel(stage.Status)
+                <span class="badge rounded-pill @GetStageBadgeClass(stage.Status)"
+                      aria-label="@(stage.Status == WorkflowStatus.Blocked ? $"{stage.OutstandingItemCount} outstanding items" : GetStageStatusLabel(stage.Status))">
+                    @if (stage.Status == WorkflowStatus.Blocked)
+                    {
+                        @stage.OutstandingItemCount
+                    }
+                    else
+                    {
+                        @GetStageStatusLabel(stage.Status)
+                    }
                 </span>
 
                 @if (!Compact && stage.CompletedDate.HasValue)
@@ -102,6 +114,7 @@
         WorkflowStatus.Completed => "bg-success",
         WorkflowStatus.Current => "bg-primary",
         WorkflowStatus.NotApplicable => "bg-info text-dark",
+        WorkflowStatus.Blocked => "bg-danger",
         _ => "bg-secondary"
     };
 
@@ -120,6 +133,7 @@
             WorkflowStatus.Completed => "completed",
             WorkflowStatus.Current => "current",
             WorkflowStatus.NotApplicable => "not-applicable",
+            WorkflowStatus.Blocked => "blocked",
             _ => "pending"
         };
     }

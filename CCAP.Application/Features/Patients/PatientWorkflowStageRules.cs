@@ -7,24 +7,24 @@ namespace CCAP.Application.Features.Patients;
 /// Individual compliance items may be completed at any time; stage progression
 /// is calculated separately and remains sequential.
 /// </summary>
-internal static class PatientWorkflowStageRules
+public static class PatientWorkflowStageRules
 {
     internal static readonly string[] Admission =
     [
-        "PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED"
+        "PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED"
     ];
 
     internal static readonly string[] Soc =
     [
         "DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED",
-        "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "POC_SIGNED",
-        "ORDERS_SIGNED", "DOCS_UPLOADED"
+        "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "PCP_CONFIRMED", "POC_CREATED"
     ];
 
     // Only explicit Yes/No/N/A checklist items belong to workflow progression.
     internal static readonly string[] OngoingCare =
     [
-        "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL"
+        "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL",
+        "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"
     ];
 
     internal static readonly string[] RecertificationCycleRequirements =
@@ -43,6 +43,129 @@ internal static class PatientWorkflowStageRules
     [
         "DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"
     ];
+
+    public static string GetMilestone(Patient patient)
+    {
+        if (!string.IsNullOrWhiteSpace(patient.FinalStatus) ||
+            patient.Status == CCAP.Domain.Enums.PatientStatus.Archived)
+            return "ARCHIVED";
+
+        if (patient.DischargeDate.HasValue)
+            return "DC CLOSEOUT";
+
+        var workflowStage = GetCurrentWorkflowStage(patient);
+        if (string.Equals(workflowStage, "Discharge", StringComparison.OrdinalIgnoreCase))
+            return "DC CLOSEOUT";
+
+        if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
+            return "TIF";
+
+        if (patient.RocDate.HasValue)
+            return "ROC";
+
+        if (HasRecertificationRecord(patient))
+            return "RECERT";
+
+        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase))
+            return "On-Going Care";
+
+        return workflowStage;
+    }
+
+    public static bool ShouldBeActiveAfterAdmission(Patient patient, IEnumerable<ComplianceRecord> records)
+    {
+        var complianceRecords = records.ToList();
+        return IsGroupComplete(patient, complianceRecords, Admission) ||
+            Soc.Any(code => complianceRecords.Any(record => record.IsCompleted &&
+                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    public static int CountCompletedItems(Patient patient, IEnumerable<string> codes) =>
+        codes.Count(code => patient.ComplianceRecords.Any(record => record.IsCompleted &&
+            string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+    public static int CountCompletedRecertificationCycleItems(Patient patient) =>
+        GetRecertificationRecords(patient)
+            .Where(record => record.OngoingCareItems is { Count: > 0 })
+            .Sum(record => RecertificationCycleRequirements.Count(code => record.OngoingCareItems?.Any(item =>
+                string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase) &&
+                (string.Equals(item.Status, "YES", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(item.Status, "N/A", StringComparison.OrdinalIgnoreCase))) == true));
+
+    public static int CountOutstandingRecertificationCycleItems(Patient patient) =>
+        GetRecertificationRecords(patient)
+            .Where(record => record.OngoingCareItems is { Count: > 0 })
+            .Sum(record => RecertificationCycleRequirements.Count(code => record.OngoingCareItems?.Any(item =>
+                string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase) &&
+                (string.Equals(item.Status, "YES", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(item.Status, "N/A", StringComparison.OrdinalIgnoreCase))) != true));
+
+    public static int CountOutstandingItems(Patient patient)
+    {
+        var allCodes = Admission.Concat(Soc).Concat(OngoingCare).Concat(Discharge).ToArray();
+        var outstanding = allCodes.Count(code => !patient.ComplianceRecords.Any(record =>
+            record.IsCompleted && string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+        if (!patient.InsuranceVerifiedAt.HasValue)
+            outstanding++;
+
+        return outstanding + CountOutstandingRecertificationCycleItems(patient);
+    }
+
+    private static List<Commands.UpdateWorkflowDetails.RecertificationRecordCommandDto> GetRecertificationRecords(Patient patient)
+    {
+        try
+        {
+            return System.Text.Json.JsonSerializer
+                .Deserialize<List<Commands.UpdateWorkflowDetails.RecertificationRecordCommandDto>>(
+                    patient.RecertificationRecordsJson) ?? [];
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static bool HasRecertificationRecord(Patient patient)
+    {
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(patient.RecertificationRecordsJson);
+            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array &&
+                document.RootElement.GetArrayLength() > 0;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static string GetCurrentWorkflowStage(Patient patient)
+    {
+        static bool AllComplete(Patient p, IEnumerable<string> codes) =>
+            codes.All(code => p.ComplianceRecords.Any(record => record.IsCompleted &&
+                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+        if (patient.Referrals.Count == 0)
+            return "Referral";
+
+        if (!patient.InsuranceVerifiedAt.HasValue)
+            return "Insurance";
+
+        if (!AllComplete(patient, Admission))
+            return "Admission";
+
+        if (!AllComplete(patient, Soc))
+            return "SOC";
+
+        if (!IsGroupComplete(patient, patient.ComplianceRecords, OngoingCare))
+            return "On-Going Care";
+
+        var dischargeWorkStarted = Discharge.Any(code => patient.ComplianceRecords.Any(record =>
+            record.IsCompleted && string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+        return dischargeWorkStarted ? "Discharge" : "Recertification";
+    }
 
     internal static bool IsGroupComplete(Patient patient, IEnumerable<ComplianceRecord> records, IEnumerable<string> codes)
     {

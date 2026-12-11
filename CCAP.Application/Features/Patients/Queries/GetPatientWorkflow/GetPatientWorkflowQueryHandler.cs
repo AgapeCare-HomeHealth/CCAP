@@ -584,11 +584,11 @@ public sealed class GetPatientWorkflowQueryHandler
         return requirementCode.Trim().ToUpperInvariant() switch
         {
             "PRE_AUTH_RECEIVED" or "PRO_RECEIVED"
-                or "H_AND_P_RECEIVED" or "F2F_RECEIVED" or "PCP_CONFIRMED" => 1,
+                or "H_AND_P_RECEIVED" or "F2F_RECEIVED" => 1,
             "DME_MED_SUPPLY" or "SIGNED_CONSENTS" or "NOA_FILED" or "OASIS_SOC_COMPLETE"
-                or "SOC_FEEDBACK_FROM_PATIENT" or "AVS_RECEIVED" or "POC_CREATED"
-                or "POC_SIGNED" or "ORDERS_SIGNED" or "DOCS_UPLOADED" => 2,
-            "CASE_MIX_IDENTIFIED" or "CASE_MIX_PLOTTED" or "QA_APPROVAL" => 3,
+                or "SOC_FEEDBACK_FROM_PATIENT" or "AVS_RECEIVED" or "PCP_CONFIRMED" or "POC_CREATED" => 2,
+            "CASE_MIX_IDENTIFIED" or "CASE_MIX_PLOTTED" or "QA_APPROVAL"
+                or "POC_SIGNED" or "ORDERS_SIGNED" or "DOCS_UPLOADED" => 3,
             "DISCHARGE_SUMMARY_SIGNED" or "NOMNC_SIGNED" => 5,
             _ => 0
         };
@@ -611,6 +611,11 @@ public sealed class GetPatientWorkflowQueryHandler
 
         var referralCompleted = referral is not null;
         var insuranceCompleted = patient.InsuranceVerifiedAt.HasValue;
+        var admissionItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, admissionRequirementCodes);
+        var socItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, socRequirementCodes);
+        var ongoingItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, ongoingCareRequirementCodes)
+            + PatientWorkflowStageRules.CountCompletedRecertificationCycleItems(patient);
+        var dischargeItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, dischargeRequirementCodes);
         var admissionCompleted = referralCompleted && insuranceCompleted
             && AllComplete(patient, admissionRequirementCodes);
         var socCompleted = admissionCompleted && AllComplete(patient, socRequirementCodes);
@@ -631,23 +636,41 @@ public sealed class GetPatientWorkflowQueryHandler
         var stages = new List<WorkflowStageResponseDto>
         {
             CreateWorkflowStage(patient, 1, "REFERRAL", "Referral", referralCompleted,
-                referralCompleted ? referral!.ReferralDate : null),
+                referralCompleted ? referral!.ReferralDate : null,
+                completedItemCount: referralCompleted ? 1 : 0,
+                outstandingItemCount: referralCompleted ? 0 : 1),
             CreateWorkflowStage(patient, 2, "INSURANCE", "Insurance", insuranceCompleted,
-                insuranceCompleted ? patient.InsuranceVerifiedAt : null),
+                insuranceCompleted ? patient.InsuranceVerifiedAt : null,
+                completedItemCount: insuranceCompleted ? 1 : 0,
+                outstandingItemCount: insuranceCompleted ? 0 : 1),
             CreateWorkflowStage(patient, 3, "ADMISSION", "Admission", admissionCompleted,
-                admissionCompleted ? GetAdmissionCompletionDate(patient, admissionRequirementCodes) : null),
+                admissionCompleted ? GetAdmissionCompletionDate(patient, admissionRequirementCodes) : null,
+                completedItemCount: admissionItemsCompleted,
+                outstandingItemCount: admissionRequirementCodes.Length - admissionItemsCompleted),
             CreateWorkflowStage(patient, 4, "SOC", "SOC", socCompleted,
-                socCompleted ? GetAdmissionCompletionDate(patient, socRequirementCodes) : null),
+                socCompleted ? GetAdmissionCompletionDate(patient, socRequirementCodes) : null,
+                completedItemCount: socItemsCompleted,
+                outstandingItemCount: socRequirementCodes.Length - socItemsCompleted),
             CreateWorkflowStage(patient, 5, "ONGOING_CARE", "On-Going Care", ongoingCareCompleted,
-                ongoingCareCompleted ? (GetAdmissionCompletionDate(patient, ongoingCareRequirementCodes) ?? patient.TifDate?.ToDateTime(TimeOnly.MinValue)) : null),
+                ongoingCareCompleted ? (GetAdmissionCompletionDate(patient, ongoingCareRequirementCodes) ?? patient.TifDate?.ToDateTime(TimeOnly.MinValue)) : null,
+                completedItemCount: ongoingItemsCompleted,
+                outstandingItemCount: ongoingCareRequirementCodes.Length
+                    - PatientWorkflowStageRules.CountCompletedItems(patient, ongoingCareRequirementCodes)
+                    + PatientWorkflowStageRules.CountOutstandingRecertificationCycleItems(patient)),
             CreateWorkflowStage(patient, 6, "RECERTIFICATION", "Recertification", recertCompleted,
-                recertCompleted ? GetAdmissionCompletionDate(patient, recertRequirementCodes) : null),
+                recertCompleted ? GetAdmissionCompletionDate(patient, recertRequirementCodes) : null,
+                completedItemCount: HasRecertificationRecord(patient) ? 1 : 0,
+                outstandingItemCount: 0),
             CreateWorkflowStage(patient, 7, "DISCHARGE", "Discharge", dischargeCompleted,
-                dischargeCompleted ? (patient.CareCompletedAt ?? GetAdmissionCompletionDate(patient, dischargeRequirementCodes) ?? patient.DischargeDate?.ToDateTime(TimeOnly.MinValue) ?? patient.TransferDate?.ToDateTime(TimeOnly.MinValue)) : null)
+                dischargeCompleted ? (patient.CareCompletedAt ?? GetAdmissionCompletionDate(patient, dischargeRequirementCodes) ?? patient.DischargeDate?.ToDateTime(TimeOnly.MinValue) ?? patient.TransferDate?.ToDateTime(TimeOnly.MinValue)) : null,
+                completedItemCount: dischargeItemsCompleted,
+                outstandingItemCount: dischargeRequirementCodes.Length - dischargeItemsCompleted
+                    + (string.IsNullOrWhiteSpace(patient.FinalStatus) ? 1 : 0))
         };
 
-        // Strict sequential progression: Referral -> Insurance -> the five
-        // compliance groups. Only the first incomplete stage is current.
+        // Later work can be started before an earlier stage is complete. Mark
+        // the started downstream stage in progress and surface the earlier
+        // stage's outstanding checklist count.
         var currentIndex = stages.FindIndex(stage => stage.Status != 2);
         SetWorkflowState(stages, currentIndex);
         return stages;
@@ -724,9 +747,32 @@ public sealed class GetPatientWorkflowQueryHandler
         return completedDates.Max();
     }
 
-    private static WorkflowStageResponseDto CreateWorkflowStage(Patient patient, int sequence, string stageCode, string stageName, bool completed, DateTime? completedDate = null, bool required = true)
+    private static WorkflowStageResponseDto CreateWorkflowStage(
+        Patient patient,
+        int sequence,
+        string stageCode,
+        string stageName,
+        bool completed,
+        DateTime? completedDate = null,
+        bool required = true,
+        int completedItemCount = 0,
+        int outstandingItemCount = 0)
     {
-        return new WorkflowStageResponseDto { Sequence=sequence, StageCode=stageCode, StageName=stageName, Status=required ? (completed ? 2 : 0) : 3, Description=required ? (completed ? "Completed" : "Pending") : "Not applicable", CompletedDate=completedDate, AssignedUserId=patient.ClinicianId, AssignedUserName=patient.Clinician is null ? string.Empty : $"{patient.Clinician.FirstName} {patient.Clinician.LastName}", IsClickable=required && completed, Route=$"/tracker/patient/{patient.PatientId}" };
+        return new WorkflowStageResponseDto
+        {
+            Sequence = sequence,
+            StageCode = stageCode,
+            StageName = stageName,
+            Status = required ? (completed ? 2 : 0) : 3,
+            Description = required ? (completed ? "Completed" : "Pending") : "Not applicable",
+            CompletedDate = completedDate,
+            AssignedUserId = patient.ClinicianId,
+            AssignedUserName = patient.Clinician is null ? string.Empty : $"{patient.Clinician.FirstName} {patient.Clinician.LastName}",
+            IsClickable = required && completed,
+            CompletedItemCount = completedItemCount,
+            OutstandingItemCount = outstandingItemCount,
+            Route = $"/tracker/patient/{patient.PatientId}"
+        };
     }
 
     private static DateTime? GetComplianceCompletedDate(
@@ -762,8 +808,6 @@ public sealed class GetPatientWorkflowQueryHandler
 
     private static void SetWorkflowState(List<WorkflowStageResponseDto> stages, int currentIndex)
     {
-        // Completed groups retain their completed state. Only the first
-        // incomplete group is current; all later groups remain pending.
         for (var i = 0; i < stages.Count; i++)
         {
             var stage = stages[i];
@@ -781,10 +825,17 @@ public sealed class GetPatientWorkflowQueryHandler
                 continue;
             }
 
-            if (i == currentIndex)
+            var laterStageHasStarted = stages.Skip(i + 1).Any(later => later.CompletedItemCount > 0);
+            if (laterStageHasStarted)
+            {
+                stage.Status = 4;
+                stage.Description = "Needs attention";
+                stage.IsClickable = true;
+            }
+            else if (stage.CompletedItemCount > 0 || i == currentIndex)
             {
                 stage.Status = 1;
-                stage.Description = "Current Stage";
+                stage.Description = "In Progress";
                 stage.IsClickable = true;
             }
             else
@@ -793,6 +844,20 @@ public sealed class GetPatientWorkflowQueryHandler
                 stage.Description = "Pending";
                 stage.IsClickable = false;
             }
+        }
+    }
+
+    private static bool HasRecertificationRecord(Patient patient)
+    {
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(patient.RecertificationRecordsJson);
+            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array &&
+                document.RootElement.GetArrayLength() > 0;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
         }
     }
 
@@ -806,14 +871,14 @@ public sealed class GetPatientWorkflowQueryHandler
             "PRO_RECEIVED" => "PRO Received",
             "H_AND_P_RECEIVED" => "H&P",
             "F2F_RECEIVED" => "F2F Received",
-            "PCP_CONFIRMED" => "PCP Confirmed",
+            "PCP_CONFIRMED" => "PCP Verified",
             "HOSPITAL_DC_SUMMARY" => "Hospital DC Summary",
             "DME_MED_SUPPLY" => "DME / Med Supply",
             "SIGNED_CONSENTS" => "Signed Consents",
             "NOA_FILED" => "NOA",
             "OASIS_SOC_COMPLETE" => "OASIS / SOC Compliant",
             "SOC_FEEDBACK_FROM_PATIENT" => "SOC Feedback from Patient",
-            "AVS_RECEIVED" => "AVS Received",
+            "AVS_RECEIVED" => "AVS Docs Uploaded",
             "CASE_MIX_IDENTIFIED" => "Case Mix Identified",
             "CASE_MIX_TYPE" => "Case Mix Type",
             "CASE_MIX_PLOTTED" => "Case Mix Plotted",
@@ -840,12 +905,12 @@ public sealed class GetPatientWorkflowQueryHandler
         {
             "PRE_AUTH_RECEIVED" => 1, "PRE_AUTH_DUE" => 2, "NUMBER_OF_VISITS" => 3,
             "PRO_RECEIVED" => 4, "H_AND_P_RECEIVED" => 5, "F2F_RECEIVED" => 6,
-            "PCP_CONFIRMED" => 7, "HOSPITAL_DC_SUMMARY" => 8,
+            "PCP_CONFIRMED" => 16, "HOSPITAL_DC_SUMMARY" => 8,
             "DME_MED_SUPPLY" => 10, "SIGNED_CONSENTS" => 11, "NOA_FILED" => 12,
             "OASIS_SOC_COMPLETE" => 13, "SOC_FEEDBACK_FROM_PATIENT" => 14, "AVS_RECEIVED" => 15,
-            "POC_CREATED" => 16, "POC_SIGNED" => 17, "ORDERS_SIGNED" => 18, "DOCS_UPLOADED" => 19,
-            "CASE_MIX_IDENTIFIED" => 20, "CASE_MIX_TYPE" => 21, "CASE_MIX_PLOTTED" => 22,
-            "QA_APPROVAL" => 23, "TIF_DATE" => 28, "ROC" => 29,
+            "POC_CREATED" => 17, "POC_SIGNED" => 18, "ORDERS_SIGNED" => 19, "DOCS_UPLOADED" => 20,
+            "CASE_MIX_IDENTIFIED" => 21, "CASE_MIX_TYPE" => 22, "CASE_MIX_PLOTTED" => 23,
+            "QA_APPROVAL" => 24, "TIF_DATE" => 28, "ROC" => 29,
             "RECERTIFICATION_RECEIVED" => 30,
             "DISCHARGE_DATE" => 40, "DC_FEEDBACK_FROM_PATIENT" => 41,
             "DISCHARGE_SUMMARY_SIGNED" => 42, "NOMNC_SIGNED" => 43,

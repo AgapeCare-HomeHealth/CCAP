@@ -21,9 +21,13 @@ public sealed class SetComplianceStatusCommandHandler : IRequestHandler<SetCompl
         patient.Activities.Add(new CCAP.Domain.Entities.Activity(patient.PatientId,r.UserId,"Compliance","Compliance status changed",$"{code}: {old} → {status}."));
         await _audit.AddAsync(new CCAP.Domain.Entities.PatientAuditLog(patient.PatientId,r.UserId,"Compliance",c.ComplianceRecordId.ToString(),"UPDATE",old,newStatus,$"{code} compliance status changed from {old} to {status}."),ct);
         var updatedRecords = await _compliance.GetByPatientAsync(r.PatientId, ct);
-        if (patient.Referrals.Count > 0 && patient.InsuranceVerifiedAt.HasValue &&
-            PatientWorkflowStageRules.IsGroupComplete(patient, updatedRecords, PatientWorkflowStageRules.Admission))
-            patient.ActivateAfterAdmission();
+        if (patient.Referrals.Count > 0 && patient.InsuranceVerifiedAt.HasValue)
+        {
+            if (PatientWorkflowStageRules.ShouldBeActiveAfterAdmission(patient, updatedRecords))
+                patient.ActivateAfterAdmission();
+            else
+                patient.ReturnToPendingForAdmission();
+        }
 
         await PatientComplianceTaskSynchronizer.EnsureAsync(patient, code, _tasks, _compliance, ct);
         await _unit.SaveChangesAsync(ct);

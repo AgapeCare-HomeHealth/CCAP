@@ -53,9 +53,13 @@ public sealed class CompleteComplianceCommandHandler
         await _auditLogs.AddAsync(new CCAP.Domain.Entities.PatientAuditLog(patient.PatientId, request.CompletedByUserId, "Compliance", compliance.ComplianceRecordId.ToString(), "UPDATE", "Pending", "Completed", $"{requirementCode} completed."), cancellationToken);
 
         var allRecordsAfterUpdate = await _compliance.GetByPatientAsync(request.PatientId, cancellationToken);
-        if (patient.Referrals.Count > 0 && patient.InsuranceVerifiedAt.HasValue &&
-            PatientWorkflowStageRules.IsGroupComplete(patient, allRecordsAfterUpdate, PatientWorkflowStageRules.Admission))
-            patient.ActivateAfterAdmission();
+        if (patient.Referrals.Count > 0 && patient.InsuranceVerifiedAt.HasValue)
+        {
+            if (PatientWorkflowStageRules.ShouldBeActiveAfterAdmission(patient, allRecordsAfterUpdate))
+                patient.ActivateAfterAdmission();
+            else
+                patient.ReturnToPendingForAdmission();
+        }
 
         await PatientComplianceTaskSynchronizer.EnsureAsync(patient, requirementCode, _tasks, _compliance, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
