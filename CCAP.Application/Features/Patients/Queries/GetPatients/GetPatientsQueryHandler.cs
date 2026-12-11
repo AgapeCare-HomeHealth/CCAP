@@ -34,7 +34,8 @@ public sealed class GetPatientsQueryHandler
             x.MRN,
             !string.IsNullOrWhiteSpace(x.FinalStatus) ? x.FinalStatus :
                 x.DischargeDate.HasValue ? "Discharged" :
-                x.Status == CCAP.Domain.Enums.PatientStatus.Tif ? "TIF" : x.Status.ToString(),
+                x.Status == CCAP.Domain.Enums.PatientStatus.Tif ? "TIF" :
+                x.Status == CCAP.Domain.Enums.PatientStatus.OnHold ? "On Hold" : x.Status.ToString(),
             GetEpisode(x),
             x.PrimaryDiagnosis ?? string.Empty,
             x.Clinician is null ? string.Empty : $"{x.Clinician.FirstName} {x.Clinician.LastName}",
@@ -90,11 +91,8 @@ public sealed class GetPatientsQueryHandler
         if (patient.DischargeDate.HasValue)
             return "DISCHARGED";
 
-        var latestRecertDate = GetLatestRecertDate(patient);
-        DateOnly? latestTifOrRocDate = new DateOnly?[] { patient.TifDate, patient.RocDate }.Max();
-
-        if (latestRecertDate.HasValue &&
-            (!latestTifOrRocDate.HasValue || latestRecertDate.Value > latestTifOrRocDate.Value))
+        var workflowStage = GetCurrentWorkflowStage(patient);
+        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase))
             return "RECERT";
 
         if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
@@ -103,7 +101,7 @@ public sealed class GetPatientsQueryHandler
         if (patient.RocDate.HasValue)
             return "ROC";
 
-        return GetCurrentWorkflowStage(patient);
+        return workflowStage;
     }
 
     private static string GetCurrentWorkflowStage(Patient patient)

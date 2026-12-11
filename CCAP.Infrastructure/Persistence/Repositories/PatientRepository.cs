@@ -6,6 +6,17 @@ namespace CCAP.Infrastructure.Persistence.Repositories;
 
 public sealed class PatientRepository : IPatientRepository
 {
+    private static readonly string[] AdmissionRequirementCodes =
+        ["PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED"];
+    private static readonly string[] SocRequirementCodes =
+        ["DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "POC_SIGNED", "ORDERS_SIGNED", "DOCS_UPLOADED"];
+    private static readonly string[] OngoingCareRequirementCodes =
+        ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL"];
+    private static readonly string[] RecertificationCycleRequirementCodes =
+        ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL", "POC_CREATED", "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"];
+    private static readonly string[] DischargeRequirementCodes =
+        ["DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"];
+
     private readonly AppDbContext _context;
 
     public PatientRepository(
@@ -130,10 +141,31 @@ public sealed class PatientRepository : IPatientRepository
                 (x.PrimaryDiagnosis != null && x.PrimaryDiagnosis.Contains(term)));
         }
 
-        if (!string.IsNullOrWhiteSpace(status) &&
-            Enum.TryParse<CCAP.Domain.Enums.PatientStatus>(status, true, out var parsedStatus))
+        if (string.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(x => x.Status == parsedStatus);
+            query = query.Where(x => x.Status == CCAP.Domain.Enums.PatientStatus.Archived);
+        }
+        else if (string.Equals(status, "Discharged", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(x =>
+                string.IsNullOrEmpty(x.FinalStatus) &&
+                x.DischargeDate.HasValue &&
+                x.Status != CCAP.Domain.Enums.PatientStatus.Completed &&
+                x.Status != CCAP.Domain.Enums.PatientStatus.Cancelled &&
+                x.Status != CCAP.Domain.Enums.PatientStatus.Archived);
+        }
+        else if (!string.IsNullOrWhiteSpace(status) &&
+                 Enum.TryParse<CCAP.Domain.Enums.PatientStatus>(status, true, out var parsedStatus) &&
+                 parsedStatus is not (CCAP.Domain.Enums.PatientStatus.Completed or CCAP.Domain.Enums.PatientStatus.Cancelled or CCAP.Domain.Enums.PatientStatus.Archived))
+        {
+            query = query.Where(x =>
+                x.Status == parsedStatus &&
+                string.IsNullOrEmpty(x.FinalStatus) &&
+                !x.DischargeDate.HasValue);
+        }
+        else if (!string.IsNullOrWhiteSpace(status))
+        {
+            query = query.Where(_ => false);
         }
         else
         {
@@ -186,25 +218,109 @@ public sealed class PatientRepository : IPatientRepository
 
     private static bool MatchesEpisode(Patient patient, string episode)
     {
-        var latestRecertDate = GetLatestRecertDate(patient);
-        DateOnly? latestTifOrRocDate = new DateOnly?[] { patient.TifDate, patient.RocDate }.Max();
-        var isRecert = latestRecertDate.HasValue &&
-            (!latestTifOrRocDate.HasValue || latestRecertDate.Value > latestTifOrRocDate.Value);
-        var isTif = patient.TifDate.HasValue && !patient.RocDate.HasValue;
-        var isRoc = patient.RocDate.HasValue;
+        return string.Equals(GetMilestone(patient), episode, StringComparison.OrdinalIgnoreCase);
+    }
 
-        if (string.Equals(episode, "RECERT", StringComparison.OrdinalIgnoreCase))
-            return isRecert;
-        if (isRecert)
+    private static string GetMilestone(Patient patient)
+    {
+        if (string.Equals(patient.FinalStatus, "Discharged", StringComparison.OrdinalIgnoreCase) ||
+            patient.DischargeDate.HasValue)
+            return "DISCHARGED";
+
+        var workflowStage = GetCurrentWorkflowStage(patient);
+        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase))
+            return "RECERT";
+
+        if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
+            return "TIF";
+
+        if (patient.RocDate.HasValue)
+            return "ROC";
+
+        return workflowStage;
+    }
+
+    private static string GetCurrentWorkflowStage(Patient patient)
+    {
+        if (patient.Referrals.Count == 0)
+            return "Referral";
+
+        if (!patient.InsuranceVerifiedAt.HasValue)
+            return "Insurance";
+
+        if (!IsComplianceGroupComplete(patient, AdmissionRequirementCodes))
+            return "Admission";
+
+        if (!IsComplianceGroupComplete(patient, SocRequirementCodes))
+            return "SOC";
+
+        var ongoingComplete = IsComplianceGroupComplete(patient, OngoingCareRequirementCodes) &&
+            AreRecertificationCyclesComplete(patient);
+        if (!ongoingComplete)
+            return "On-Going Care";
+
+        return DischargeRequirementCodes.Any(code => patient.ComplianceRecords.Any(record =>
+                record.IsCompleted && string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)))
+            ? "Discharge"
+            : "Recertification";
+    }
+
+    private static bool IsComplianceGroupComplete(Patient patient, IEnumerable<string> codes) =>
+        codes.All(code => patient.ComplianceRecords.Any(record => record.IsCompleted &&
+            string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+    private static bool AreRecertificationCyclesComplete(Patient patient)
+    {
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(patient.RecertificationRecordsJson);
+            if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array)
+                return false;
+
+            foreach (var record in document.RootElement.EnumerateArray())
+            {
+                if (!TryGetProperty(record, "OngoingCareItems", out var cycleItems) ||
+                    cycleItems.ValueKind != System.Text.Json.JsonValueKind.Array ||
+                    cycleItems.GetArrayLength() == 0)
+                    continue;
+
+                foreach (var code in RecertificationCycleRequirementCodes)
+                {
+                    var completed = cycleItems.EnumerateArray().Any(item =>
+                        TryGetProperty(item, "RequirementCode", out var codeValue) &&
+                        string.Equals(codeValue.GetString(), code, StringComparison.OrdinalIgnoreCase) &&
+                        TryGetProperty(item, "Status", out var statusValue) &&
+                        (string.Equals(statusValue.GetString(), "YES", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(statusValue.GetString(), "N/A", StringComparison.OrdinalIgnoreCase)));
+
+                    if (!completed)
+                        return false;
+                }
+            }
+
+            return true;
+        }
+        catch (System.Text.Json.JsonException)
+        {
             return false;
+        }
+    }
 
-        if (string.Equals(episode, "TIF", StringComparison.OrdinalIgnoreCase))
-            return isTif;
-        if (string.Equals(episode, "ROC", StringComparison.OrdinalIgnoreCase))
-            return isRoc;
-        if (string.Equals(episode, "SOC", StringComparison.OrdinalIgnoreCase))
-            return patient.Status == CCAP.Domain.Enums.PatientStatus.Active && !isRecert && !isTif && !isRoc;
+    private static bool TryGetProperty(System.Text.Json.JsonElement element, string name, out System.Text.Json.JsonElement value)
+    {
+        if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = property.Value;
+                    return true;
+                }
+            }
+        }
 
+        value = default;
         return false;
     }
 

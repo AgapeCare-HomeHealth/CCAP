@@ -21,7 +21,7 @@
     {
         <SweetAlertError Message="@CoordinatorLoadError" />
     }
-    <PatientToolbar Filter="Filter" OnFilter="ApplyFilter" HideEpisodeFilter="true"
+    <PatientToolbar Filter="Filter" OnFilter="ApplyFilter" HideEpisodeFilter="true" HideStatusFilter="true"
                     ShowCareCoordinatorFilter="@IsAdministrator" CareCoordinators="@CareCoordinators" />
     @if (IsLoading)
     {
