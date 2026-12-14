@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CCAP.API.Authorization;
 using CCAP.Application.Features.Scheduling.Import;
 using CCAP.Application.Features.Scheduling.Queries.GetSchedulingOptions;
 using MediatR;
@@ -9,7 +10,7 @@ namespace CCAP.API.Controllers;
 
 [ApiController]
 [Route("api/calendar-import")]
-[Authorize(Roles = "Administrator,Admin")]
+[Authorize]
 public sealed class CalendarImportController : ControllerBase
 {
     private const long MaximumFileSize = 20 * 1024 * 1024;
@@ -18,6 +19,7 @@ public sealed class CalendarImportController : ControllerBase
     public CalendarImportController(ISender sender) => _sender = sender;
 
     [HttpGet("care-coordinators")]
+    [Authorize(Policy = PermissionPolicies.CalendarImportView)]
     public async Task<IActionResult> GetCareCoordinators(CancellationToken cancellationToken)
     {
         var options = await _sender.Send(new GetSchedulingOptionsQuery(), cancellationToken);
@@ -25,6 +27,7 @@ public sealed class CalendarImportController : ControllerBase
     }
 
     [HttpPost("preview")]
+    [Authorize(Policy = PermissionPolicies.CalendarImportManage)]
     [RequestSizeLimit(MaximumFileSize)]
     public async Task<IActionResult> Preview(IFormFile file, [FromForm] Guid careCoordinatorId, CancellationToken cancellationToken)
     {
@@ -48,6 +51,7 @@ public sealed class CalendarImportController : ControllerBase
     }
 
     [HttpPost("{batchId:guid}/confirm")]
+    [Authorize(Policy = PermissionPolicies.CalendarImportManage)]
     public async Task<IActionResult> Confirm(Guid batchId, CancellationToken cancellationToken)
     {
         try { return Accepted(await _sender.Send(new QueueCalendarImportCommand(batchId), cancellationToken)); }
@@ -56,6 +60,7 @@ public sealed class CalendarImportController : ControllerBase
     }
 
     [HttpGet("{batchId:guid}")]
+    [Authorize(Policy = PermissionPolicies.CalendarImportView)]
     public async Task<IActionResult> Get(Guid batchId, CancellationToken cancellationToken)
     {
         var batch = await _sender.Send(new GetCalendarImportQuery(batchId), cancellationToken);
@@ -63,6 +68,7 @@ public sealed class CalendarImportController : ControllerBase
     }
 
     [HttpGet("{batchId:guid}/logs")]
+    [Authorize(Policy = PermissionPolicies.CalendarImportView)]
     public async Task<IActionResult> Logs(Guid batchId, CancellationToken cancellationToken)
     {
         try { return Ok(await _sender.Send(new GetCalendarImportLogsQuery(batchId), cancellationToken)); }
@@ -70,10 +76,12 @@ public sealed class CalendarImportController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionPolicies.CalendarImportView)]
     public async Task<IActionResult> History(CancellationToken cancellationToken) =>
         Ok(await _sender.Send(new GetCalendarImportHistoryQuery(), cancellationToken));
 
     [HttpGet("{batchId:guid}/errors")]
+    [Authorize(Policy = PermissionPolicies.CalendarImportView)]
     public async Task<IActionResult> DownloadErrors(Guid batchId, CancellationToken cancellationToken)
     {
         var file = await _sender.Send(new DownloadCalendarImportErrorsQuery(batchId), cancellationToken);

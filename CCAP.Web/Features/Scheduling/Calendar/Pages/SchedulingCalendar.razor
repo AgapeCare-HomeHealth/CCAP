@@ -265,6 +265,7 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private bool CanManageScheduling;
+    private bool CanDeleteSchedules;
     private bool IsCareCoordinator;
     private bool IsAdministrator;
     private bool CanAssignCareCoordinator;
@@ -344,10 +345,11 @@
         {
             var authState = await AuthenticationStateTask;
             var user = authState.User;
-            CanManageScheduling = user.HasClaim("permission", "scheduling.manage");
+            CanManageScheduling = user.HasClaim("permission", "scheduling.manage") || user.HasClaim("permission", "scheduling.manage.all");
+            CanDeleteSchedules = user.HasClaim("permission", "scheduling.delete");
             IsCareCoordinator = user.IsInRole("Care Coordinator");
-            IsAdministrator = user.IsInRole("Administrator") || user.IsInRole("Admin");
-            CanAssignCareCoordinator = user.IsInRole("Administrator") || user.IsInRole("Admin") || user.IsInRole("Scheduler");
+            IsAdministrator = user.IsInRole("Administrator") || user.IsInRole("Admin") || user.HasClaim("permission", "scheduling.view.all");
+            CanAssignCareCoordinator = user.IsInRole("Administrator") || user.IsInRole("Admin") || user.IsInRole("Scheduler") || user.HasClaim("permission", "scheduling.manage.all");
             Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out CurrentUserId);
         }
 
@@ -606,7 +608,7 @@
 
     private bool CanDeleteSchedule(CalendarVisitDto schedule)
     {
-        if (CurrentUserId == Guid.Empty)
+        if (CurrentUserId == Guid.Empty || !CanDeleteSchedules)
             return false;
 
         if (IsAdministrator)

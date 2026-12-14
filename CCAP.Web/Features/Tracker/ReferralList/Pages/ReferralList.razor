@@ -1,5 +1,5 @@
 @page "/referrals/list"
-@attribute [CcapAuthorize(Roles = "Administrator,Care Coordinator", Policy = "referrals.view")]
+@attribute [CcapAuthorize(Policy = "referral-tracker.view")]
 @using CCAP.Web.Features.Tracker.ReferralIntake.Models
 @using CCAP.Web.Features.Tracker.ReferralIntake.Services
 @using CCAP.Web.Features.Tracker.ReferralList.Models
@@ -77,7 +77,7 @@
             <div><strong>All Tracker Entries</strong><span>@TotalCount records</span></div>
             <div class="referral-table-tools">
                 <span class="table-hint"><i class="bi bi-eye me-1"></i>Select a patient name to view details. Use Edit to make changes.</span>
-                @if (IsAdministrator)
+                @if (CanArchive)
                 {
                     <span class="referral-selection-count">@SelectedReferralIds.Count selected</span>
                     <button type="button" class="btn btn-outline-danger" disabled="@(SelectedReferralIds.Count == 0 || IsSaving)" @onclick="RequestArchiveSelected">
@@ -90,7 +90,7 @@
             <table class="table align-middle referral-table">
                 <thead>
                     <tr>
-                        @if (IsAdministrator)
+                        @if (CanArchive)
                         {
                             <th class="referral-select-column"><input type="checkbox" aria-label="Select all referrals on this page" checked="@IsPageFullySelected" @onchange="ToggleSelectPage" /></th>
                         }
@@ -114,7 +114,7 @@
                 <tbody>
                     @if (Items.Count == 0)
                     {
-                        <tr><td colspan="@(IsAdministrator ? 16 : 15)" class="text-center py-5 text-muted">No referral tracker entries found.</td></tr>
+                        <tr><td colspan="@(CanArchive ? 16 : 15)" class="text-center py-5 text-muted">No referral tracker entries found.</td></tr>
                     }
                     else
                     {
@@ -122,7 +122,7 @@
                         {
                             var item = Items[i];
                             <tr class="@GetStatusRowClass(item.Status)">
-                                @if (IsAdministrator)
+                                @if (CanArchive)
                                 {
                                     <td class="referral-select-column"><input type="checkbox" aria-label="Select referral for @item.PatientName" checked="@SelectedReferralIds.Contains(item.ReferralId)" @onchange="e => ToggleReferralSelection(item.ReferralId, e)" /></td>
                                 }
@@ -136,7 +136,21 @@
                                 <td>@Display(item.Source)</td>
                                 <td>@Display(item.Insurance)</td>
                                 <td>@Display(item.CareCoordinator)</td>
-                                <td class="referral-call-cell" title="@item.FirstMarketingCall">@Display(item.FirstMarketingCall)</td>
+                                <td class="referral-call-cell" title="@item.FirstMarketingCall">
+                                    @if (EditingMarketingNoteId == item.ReferralId)
+                                    {
+                                        <textarea class="form-control" rows="2" aria-label="First marketing call for @item.PatientName" @bind="EditingMarketingNote" disabled="@IsSaving"></textarea>
+                                        <div class="d-flex gap-1 mt-1"><button class="btn btn-sm btn-primary" @onclick="SaveMarketingNoteAsync" disabled="@IsSaving">Save</button><button class="btn btn-sm btn-light" @onclick="CancelMarketingNoteEdit" disabled="@IsSaving">Cancel</button></div>
+                                    }
+                                    else
+                                    {
+                                        @Display(item.FirstMarketingCall)
+                                        @if (CanEditMarketingNote)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-link p-0 ms-2" aria-label="Edit first marketing call for @item.PatientName" @onclick="() => BeginMarketingNoteEdit(item)"><i class="bi bi-pencil"></i></button>
+                                        }
+                                    }
+                                </td>
                                 <td class="referral-call-cell">@Display(item.SecondCoordinatorCall)</td>
                                 <td class="referral-call-cell">@Display(item.ThirdCoordinatorCall)</td>
                                 <td class="referral-call-cell">@Display(item.Resolution)</td>
@@ -230,7 +244,7 @@
     <div class="referral-modal-backdrop" @onclick="CloseAdminEdit">
         <section class="referral-detail-modal referral-edit-modal" role="dialog" aria-modal="true" aria-labelledby="referral-edit-title" @onclick:stopPropagation="true">
             <header class="referral-modal-header">
-                <div><div class="referral-eyebrow">ADMINISTRATOR EDIT</div><h3 id="referral-edit-title">Edit referral tracker entry</h3><p>Referral @Editing.ReferralNumber</p></div>
+                <div><div class="referral-eyebrow">FULL TRACKER EDIT</div><h3 id="referral-edit-title">Edit referral tracker entry</h3><p>Referral @Editing.ReferralNumber</p></div>
                 <button class="modal-close" aria-label="Close edit" @onclick="CloseAdminEdit" disabled="@IsSaving"><i class="bi bi-x-lg"></i></button>
             </header>
             <div class="referral-edit-grid">
@@ -440,20 +454,29 @@
     private bool IsPageFullySelected => Items.Count > 0 && Items.All(x => SelectedReferralIds.Contains(x.ReferralId));
     private bool AssignmentUsersLoading;
     private Guid? CurrentUserId;
-    private bool IsAdministrator;
+    private bool CanArchive;
+    private bool CanEditMarketingNote;
+    private bool CanManageAllTracker;
+    private Guid? EditingMarketingNoteId;
+    private string EditingMarketingNote = string.Empty;
     private bool CanCreate;
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var principal = authState.User;
-        IsAdministrator = principal.IsInRole("Administrator");
-        CanCreate = IsAdministrator || principal.HasClaim("permission", "referrals.manage");
+        _currentUser = principal;
+        CanArchive = principal.HasClaim("permission", "referral-tracker.archive");
+        CanEditMarketingNote = principal.HasClaim("permission", "referral-tracker.marketing-note.edit");
+        CanManageAllTracker = principal.HasClaim("permission", "referral-tracker.manage-all");
+        CanCreate = principal.HasClaim("permission", "referral-tracker.create");
         var userIdValue = principal.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? principal.FindFirstValue("sub")
             ?? principal.FindFirstValue("userId");
         if (Guid.TryParse(userIdValue, out var userId))
             CurrentUserId = userId;
-        await Task.WhenAll(LoadAssignmentUsersAsync(), LoadCoordinatorFilterOptionsAsync());
+        if (CanCreate)
+            await LoadAssignmentUsersAsync();
+        await LoadCoordinatorFilterOptionsAsync();
         await LoadAsync();
     }
 
@@ -468,9 +491,40 @@
     }
 
     private bool CanEdit(ReferralListItem item) =>
-        IsAdministrator || (CurrentUserId.HasValue &&
+        CanManageAllTracker || (CurrentUserId.HasValue &&
+            _currentUser?.HasClaim("permission", "referral-tracker.manage-assigned") == true &&
             item.AssignedCoordinatorId.HasValue &&
             item.AssignedCoordinatorId.Value == CurrentUserId.Value);
+
+    private ClaimsPrincipal? _currentUser;
+
+    private void BeginMarketingNoteEdit(ReferralListItem item)
+    {
+        if (!CanEditMarketingNote) return;
+        EditingMarketingNoteId = item.ReferralId;
+        EditingMarketingNote = item.FirstMarketingCall ?? string.Empty;
+    }
+
+    private void CancelMarketingNoteEdit()
+    {
+        EditingMarketingNoteId = null;
+        EditingMarketingNote = string.Empty;
+    }
+
+    private async Task SaveMarketingNoteAsync()
+    {
+        if (!CanEditMarketingNote || !EditingMarketingNoteId.HasValue) return;
+        IsSaving = true;
+        try
+        {
+            await ReferralIntakeService.UpdateFirstMarketingCallAsync(EditingMarketingNoteId.Value, EditingMarketingNote);
+            SaveMessage = "First marketing call saved.";
+            CancelMarketingNoteEdit();
+            await LoadAsync();
+        }
+        catch (Exception ex) { ErrorMessage = $"Unable to save the first marketing call: {ex.Message}"; }
+        finally { IsSaving = false; }
+    }
 
     private async Task LoadAsync()
     {
@@ -501,14 +555,14 @@
 
     private void ToggleReferralSelection(Guid referralId, ChangeEventArgs args)
     {
-        if (!IsAdministrator) return;
+        if (!CanArchive) return;
         if (args.Value is bool selected && selected) SelectedReferralIds.Add(referralId);
         else SelectedReferralIds.Remove(referralId);
     }
 
     private void ToggleSelectPage(ChangeEventArgs args)
     {
-        if (!IsAdministrator) return;
+        if (!CanArchive) return;
         if (args.Value is bool selected && selected)
             foreach (var item in Items) SelectedReferralIds.Add(item.ReferralId);
         else
@@ -608,7 +662,7 @@
     private void OpenEdit(ReferralListItem item)
     {
         if (!CanEdit(item)) return;
-        if (IsAdministrator)
+        if (CanManageAllTracker)
         {
             OpenAdminEdit(item);
             return;
@@ -669,7 +723,7 @@
 
     private async Task ConfirmArchiveAsync()
     {
-        if (PendingArchiveItems.Count == 0 || !IsAdministrator) return;
+        if (PendingArchiveItems.Count == 0 || !CanArchive) return;
         var items = PendingArchiveItems.ToList();
         ArchiveError = null;
         IsSaving = true;

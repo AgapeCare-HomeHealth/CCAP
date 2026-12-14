@@ -350,6 +350,7 @@ public sealed class Patient
     {
         InsuranceVerifiedAt = null;
         InsuranceVerifiedByUserId = null;
+        ReturnToPendingForInsuranceReverification();
     }
 
     public void VerifyInsurance(Guid verifiedByUserId)
@@ -372,6 +373,13 @@ public sealed class Patient
         InsuranceVerifiedAt = null;
 
         InsuranceVerifiedByUserId = null;
+        ReturnToPendingForInsuranceReverification();
+    }
+
+    private void ReturnToPendingForInsuranceReverification()
+    {
+        if (Status == PatientStatus.Active)
+            Status = PatientStatus.Pending;
     }
 
     public void UpdateContact(
@@ -449,9 +457,12 @@ public sealed class Patient
         TransferReason = Normalize(transferReason);
     }
 
-    public void UpdateStatusFromTifAndRocDates()
+    public void UpdateStatusFromTifAndRocDates(DateOnly? latestRecertDate = null)
     {
-        if (TifDate.HasValue && !RocDate.HasValue && Status == PatientStatus.Active)
+        if (TifDate.HasValue && latestRecertDate.HasValue && latestRecertDate.Value > TifDate.Value && Status == PatientStatus.Tif)
+            Status = PatientStatus.Active;
+        else if (TifDate.HasValue && !RocDate.HasValue && Status == PatientStatus.Active &&
+                 (!latestRecertDate.HasValue || latestRecertDate.Value <= TifDate.Value))
             Status = PatientStatus.Tif;
         else if (TifDate.HasValue && RocDate.HasValue && Status == PatientStatus.Tif)
             Status = PatientStatus.Active;
@@ -459,11 +470,15 @@ public sealed class Patient
 
     public void CompleteCare(
         string finalStatus,
-        Guid finalizedByUserId)
+        Guid finalizedByUserId,
+        bool hadDischargeDateBeforeFinalOutcome)
     {
-        if (Status != PatientStatus.Active)
+        var isPendingDischarge = Status == PatientStatus.Pending &&
+            hadDischargeDateBeforeFinalOutcome &&
+            !string.Equals(finalStatus, "Transferred", StringComparison.OrdinalIgnoreCase);
+        if (Status != PatientStatus.Active && !isPendingDischarge)
             throw new InvalidOperationException(
-                "Only an active patient can complete care.");
+                "Only an active patient, or a pending patient with a previously recorded discharge date, can complete a discharge outcome.");
 
         if (string.IsNullOrWhiteSpace(finalStatus))
             throw new ArgumentException(

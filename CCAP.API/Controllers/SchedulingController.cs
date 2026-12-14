@@ -57,7 +57,7 @@ public sealed class SchedulingController : ControllerBase
     public sealed record AssignCareCoordinatorRequest(Guid CareCoordinatorId, List<Guid> VisitIds);
 
     [HttpPut("visits/{visitId:guid}/details")]
-    [Authorize]
+    [Authorize(Policy = PermissionPolicies.SchedulingManage)]
     public async Task<IActionResult> UpdateCalendarVisitDetails(
         Guid visitId,
         [FromBody] UpdateCalendarVisitDetailsRequest request,
@@ -78,7 +78,7 @@ public sealed class SchedulingController : ControllerBase
                 request.Status,
                 CanViewAllSchedules(),
                 User.IsInRole("Care Coordinator"),
-                User.IsInRole("Administrator") || User.IsInRole("Admin")), cancellationToken);
+                CanViewAllSchedules()), cancellationToken);
             return NoContent();
         }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
@@ -94,7 +94,7 @@ public sealed class SchedulingController : ControllerBase
         {
             await _sender.Send(new CCAP.Application.Features.Scheduling.Commands.UpdateTrackerDetails.UpdateTrackerDetailsCommand(
                 userId, visitId, request.ConfirmationStatus, request.CallNotes, request.ClinicianId,
-                User.IsInRole("Administrator") || User.IsInRole("Admin")), cancellationToken);
+                CanViewAllSchedules()), cancellationToken);
             return NoContent();
         }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
@@ -119,7 +119,7 @@ public sealed class SchedulingController : ControllerBase
     public sealed record DeleteScheduleVisitsRequest(List<Guid> VisitIds);
 
     [HttpPost("visits/bulk-delete")]
-    [Authorize]
+    [Authorize(Policy = PermissionPolicies.SchedulingDelete)]
     public async Task<IActionResult> DeleteVisits([FromBody] DeleteScheduleVisitsRequest request, CancellationToken cancellationToken)
     {
         if (!CanManageSchedulingOrCareCoordinator()) return Forbid();
@@ -130,7 +130,7 @@ public sealed class SchedulingController : ControllerBase
             var deleted = await _sender.Send(new CCAP.Application.Features.Scheduling.Commands.DeleteScheduleVisits.DeleteScheduleVisitsCommand(
                 userId,
                 request.VisitIds,
-                User.IsInRole("Administrator") || User.IsInRole("Admin"),
+                CanViewAllSchedules(),
                 User.IsInRole("Care Coordinator")), cancellationToken);
             return Ok(new { deleted });
         }
@@ -150,7 +150,7 @@ public sealed class SchedulingController : ControllerBase
         {
             await _sender.Send(new CCAP.Application.Features.Scheduling.Commands.RescheduleVisit.RescheduleVisitCommand(
                 userId, visitId, request.Date, CanViewAllSchedules(), User.IsInRole("Care Coordinator"),
-                User.IsInRole("Administrator") || User.IsInRole("Admin")), cancellationToken);
+                CanViewAllSchedules()), cancellationToken);
             return NoContent();
         }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
@@ -166,7 +166,7 @@ public sealed class SchedulingController : ControllerBase
         try
         {
             await _sender.Send(new UpdateVisitStatusCommand(
-                userId, visitId, request.Status, User.IsInRole("Administrator") || User.IsInRole("Admin")), cancellationToken);
+                userId, visitId, request.Status, CanViewAllSchedules()), cancellationToken);
             return NoContent();
         }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
@@ -289,12 +289,12 @@ public sealed class SchedulingController : ControllerBase
     }
 
     private bool CanViewAllSchedules() =>
-        User.IsInRole("Administrator") || User.IsInRole("Admin") || User.IsInRole("Scheduler");
+        User.IsInRole("Administrator") || User.IsInRole("Admin") || User.IsInRole("Scheduler") ||
+        User.HasClaim("permission", PermissionPolicies.SchedulingViewAll);
 
     private bool CanManageSchedulingOrCareCoordinator() =>
         User.HasClaim("permission", PermissionPolicies.SchedulingManage) ||
-        User.IsInRole("Administrator") || User.IsInRole("Admin") ||
-        User.IsInRole("Care Coordinator");
+        User.HasClaim("permission", PermissionPolicies.SchedulingManageAll);
 
     private bool TryGetCurrentUserId(out Guid userId)
     {

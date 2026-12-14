@@ -69,7 +69,9 @@ public sealed class PatientsController : ControllerBase
 
     private async Task<bool> CanAccessPatientAsync(Guid patientId, CancellationToken cancellationToken)
     {
-        if (User.IsInRole("Administrator"))
+        if (User.IsInRole("Administrator") ||
+            User.HasClaim("permission", PermissionPolicies.PatientsViewAll) ||
+            User.HasClaim("permission", PermissionPolicies.PatientsManageAll))
             return true;
 
         var userId = await ResolveCurrentUserIdAsync(cancellationToken);
@@ -84,6 +86,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionPolicies.PatientsView)]
     public async Task<IActionResult> GetPatients(
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
@@ -96,12 +99,17 @@ public sealed class PatientsController : ControllerBase
         [FromQuery] string? episode = null,
         CancellationToken cancellationToken = default)
     {
+        if (string.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase) &&
+            !User.HasClaim("permission", PermissionPolicies.PatientsArchivedView) &&
+            !User.IsInRole("Administrator"))
+            return Forbid();
+
         var currentUserId = await ResolveCurrentUserIdAsync(cancellationToken);
-        if (!User.IsInRole("Administrator") && !currentUserId.HasValue)
+        if (!User.IsInRole("Administrator") && !User.HasClaim("permission", PermissionPolicies.PatientsViewAll) && !currentUserId.HasValue)
             return Unauthorized();
 
-        var isAdministrator = User.IsInRole("Administrator");
-        var assignedUserId = isAdministrator ? assignedCoordinatorId : currentUserId;
+        var canViewAll = User.IsInRole("Administrator") || User.HasClaim("permission", PermissionPolicies.PatientsViewAll);
+        var assignedUserId = canViewAll ? assignedCoordinatorId : currentUserId;
 
         return Ok(await _sender.Send(
             new GetPatientsQuery(pageNumber, pageSize, search, status, clinicianId,
@@ -139,7 +147,7 @@ public sealed class PatientsController : ControllerBase
 
 
     [HttpGet("{patientId:guid}/audit-log")]
-    [Authorize(Roles = "Administrator")]
+    [Authorize(Policy = PermissionPolicies.PatientsAuditView)]
     public async Task<IActionResult> GetAuditLog(Guid patientId, CancellationToken cancellationToken) => Ok(await _sender.Send(new GetPatientAuditLogQuery(patientId), cancellationToken));
 
     [HttpPost("{patientId:guid}/call-notes")]
@@ -198,7 +206,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     [HttpDelete("{patientId:guid}/care-logs/{logId:guid}")]
-    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    [Authorize(Policy = PermissionPolicies.PatientRecordsDelete)]
     public async Task<IActionResult> DeleteCareLog(Guid patientId, Guid logId, CancellationToken cancellationToken)
     {
         if (!await CanAccessPatientAsync(patientId, cancellationToken))
@@ -239,7 +247,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     [HttpDelete("{patientId:guid}/service-orders/{orderId:guid}")]
-    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    [Authorize(Policy = PermissionPolicies.PatientRecordsDelete)]
     public async Task<IActionResult> DeleteServiceOrder(Guid patientId, Guid orderId, CancellationToken cancellationToken)
     {
         if (!await CanAccessPatientAsync(patientId, cancellationToken))
@@ -263,7 +271,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     [HttpPost("{patientId:guid}/complete-care")]
-    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    [Authorize(Policy = PermissionPolicies.PatientsCloseEpisode)]
     public async Task<IActionResult> CompleteCare(
         Guid patientId,
         CompleteCareCommand command,
@@ -304,7 +312,9 @@ public sealed class PatientsController : ControllerBase
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdValue, out var currentUserId)) return Unauthorized();
 
-        if (User.IsInRole("Administrator"))
+        var canManageAll = User.IsInRole("Administrator") ||
+            User.HasClaim("permission", PermissionPolicies.PatientsManageAll);
+        if (canManageAll)
         {
             var coordinatorIds = new[] { request.PrimaryCoordinatorId, request.SecondaryCoordinatorId, request.BackupCoordinatorId }
                 .Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToArray();
@@ -326,7 +336,7 @@ public sealed class PatientsController : ControllerBase
                 request.ReferralChannel, request.Priority, request.ReferringPhysician, request.PhysicianPhone,
                 request.PhysicianFax, request.PhysicianNpi, request.PcosRegistered, request.PrimaryDiagnosis,
                 request.SecondaryDiagnosis, request.ReferralNotes, request.VisitPriority, request.CaseStatus,
-                request.InternalNotes, request.PrimaryCoordinatorId, request.SecondaryCoordinatorId, request.BackupCoordinatorId, User.IsInRole("Administrator"), currentUserId), cancellationToken);
+                request.InternalNotes, request.PrimaryCoordinatorId, request.SecondaryCoordinatorId, request.BackupCoordinatorId, canManageAll, currentUserId), cancellationToken);
         return NoContent();
     }
 
@@ -406,7 +416,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     [HttpPost("{patientId:guid}/archive")]
-    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    [Authorize(Policy = PermissionPolicies.PatientsArchive)]
     public async Task<IActionResult> Archive(
         Guid patientId,
         CancellationToken cancellationToken)
@@ -425,7 +435,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     [HttpPost("{patientId:guid}/non-admit")]
-    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    [Authorize(Policy = PermissionPolicies.PatientsArchive)]
     public async Task<IActionResult> NonAdmit(Guid patientId, CancellationToken cancellationToken)
     {
         if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
@@ -440,7 +450,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     [HttpDelete("{patientId:guid}")]
-    [Authorize(Roles = "Administrator,Admin")]
+    [Authorize(Policy = PermissionPolicies.PatientsDelete)]
     public async Task<IActionResult> DeletePatient(Guid patientId, CancellationToken cancellationToken)
     {
         var patient = await _db.Patients.Include(p => p.Referrals).FirstOrDefaultAsync(p => p.PatientId == patientId, cancellationToken);
