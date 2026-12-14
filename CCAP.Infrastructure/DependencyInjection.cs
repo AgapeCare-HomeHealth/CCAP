@@ -107,6 +107,7 @@ public static class DependencyInjection
 
         services.AddScoped<IPatientAuditLogRepository, PatientAuditLogRepository>();
         services.AddScoped<IPatientCareLogRepository, PatientCareLogRepository>();
+        services.AddScoped<IPatientOrderManagementRepository, PatientOrderManagementRepository>();
 
         services.AddScoped<
             IUnitOfWork,

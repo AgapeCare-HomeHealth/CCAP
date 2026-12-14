@@ -80,7 +80,7 @@ public sealed class GetPatientWorkflowQueryHandler
                 "DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE",
                 "SOC_FEEDBACK_FROM_PATIENT", "AVS_RECEIVED",
                 "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL",
-                "POC_CREATED", "POC_SIGNED", "ORDERS_SIGNED", "DOCS_UPLOADED",
+                "POC_CREATED", "POC_SIGNED", "ORDERS_SIGNED", "DOCS_UPLOADED", "ONGOING_DOCS_UPLOADED",
                 "DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"
             };
 
@@ -90,7 +90,7 @@ public sealed class GetPatientWorkflowQueryHandler
             .FirstOrDefault();
 
         var nextCompliance = patient.ComplianceRecords
-            .Where(x => !x.IsCompleted && activeComplianceRequirementCodes.Contains(x.RequirementCode) && GetCompliancePhase(x.RequirementCode) <= 2)
+            .Where(x => !x.IsCompleted && activeComplianceRequirementCodes.Contains(x.RequirementCode) && GetCompliancePhase(x.RequirementCode) <= 3)
             .OrderBy(x => GetComplianceOrder(x.RequirementCode))
             .FirstOrDefault();
 
@@ -560,8 +560,9 @@ public sealed class GetPatientWorkflowQueryHandler
                 or "H_AND_P_RECEIVED" or "F2F_RECEIVED" or "PCP_CONFIRMED" => 1,
             "DME_MED_SUPPLY" or "SIGNED_CONSENTS" or "NOA_FILED" or "OASIS_SOC_COMPLETE"
                 or "SOC_FEEDBACK_FROM_PATIENT" or "AVS_RECEIVED" or "POC_CREATED"
-                or "POC_SIGNED" or "ORDERS_SIGNED" or "DOCS_UPLOADED" => 2,
-            "CASE_MIX_IDENTIFIED" or "CASE_MIX_PLOTTED" or "QA_APPROVAL" => 3,
+                or "DOCS_UPLOADED" => 2,
+            "CASE_MIX_IDENTIFIED" or "CASE_MIX_PLOTTED" or "QA_APPROVAL"
+                or "POC_SIGNED" or "ONGOING_DOCS_UPLOADED" or "ORDERS_SIGNED" => 3,
             "DISCHARGE_SUMMARY_SIGNED" or "NOMNC_SIGNED" => 5,
             _ => 0
         };
@@ -778,7 +779,7 @@ public sealed class GetPatientWorkflowQueryHandler
             "PRO_RECEIVED" => "PRO Received",
             "H_AND_P_RECEIVED" => "H&P",
             "F2F_RECEIVED" => "F2F Received",
-            "PCP_CONFIRMED" => "PCP Confirmed",
+            "PCP_CONFIRMED" => "PCP Verified",
             "HOSPITAL_DC_SUMMARY" => "Hospital DC Summary",
             "DME_MED_SUPPLY" => "DME / Med Supply",
             "SIGNED_CONSENTS" => "Signed Consents",
@@ -794,6 +795,7 @@ public sealed class GetPatientWorkflowQueryHandler
             "POC_SIGNED" => "POC Signed",
             "ORDERS_SIGNED" => "Order Signed by PCP",
             "DOCS_UPLOADED" => "Docs Uploaded",
+            "ONGOING_DOCS_UPLOADED" => "Docs Uploaded",
             "TIF_DATE" => "TIF",
             "ROC" => "ROC",
             "RECERTIFICATION_RECEIVED" => "Recertification Received",
@@ -815,9 +817,10 @@ public sealed class GetPatientWorkflowQueryHandler
             "PCP_CONFIRMED" => 7, "HOSPITAL_DC_SUMMARY" => 8,
             "DME_MED_SUPPLY" => 10, "SIGNED_CONSENTS" => 11, "NOA_FILED" => 12,
             "OASIS_SOC_COMPLETE" => 13, "SOC_FEEDBACK_FROM_PATIENT" => 14, "AVS_RECEIVED" => 15,
-            "POC_CREATED" => 16, "POC_SIGNED" => 17, "ORDERS_SIGNED" => 18, "DOCS_UPLOADED" => 19,
+            "POC_CREATED" => 16, "DOCS_UPLOADED" => 19,
             "CASE_MIX_IDENTIFIED" => 20, "CASE_MIX_TYPE" => 21, "CASE_MIX_PLOTTED" => 22,
-            "QA_APPROVAL" => 23, "TIF_DATE" => 28, "ROC" => 29,
+            "QA_APPROVAL" => 23, "POC_SIGNED" => 24, "ONGOING_DOCS_UPLOADED" => 25,
+            "ORDERS_SIGNED" => 26, "TIF_DATE" => 28, "ROC" => 29,
             "RECERTIFICATION_RECEIVED" => 30,
             "DISCHARGE_DATE" => 40, "DC_FEEDBACK_FROM_PATIENT" => 41,
             "DISCHARGE_SUMMARY_SIGNED" => 42, "NOMNC_SIGNED" => 43,

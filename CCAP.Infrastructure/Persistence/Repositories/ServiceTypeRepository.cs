@@ -37,4 +37,13 @@ public sealed class ServiceTypeRepository : IServiceTypeRepository
 
     public Task AddOrderAsync(PatientServiceOrder order, CancellationToken cancellationToken) =>
         _context.PatientServiceOrders.AddAsync(order, cancellationToken).AsTask();
+
+    public Task<PatientServiceOrder?> GetOrderForDeletionAsync(Guid patientId, Guid orderId, CancellationToken cancellationToken) =>
+        _context.PatientServiceOrders
+            .Include(order => order.ServiceType)
+            .FirstOrDefaultAsync(
+                order => order.PatientId == patientId && order.PatientServiceOrderId == orderId,
+                cancellationToken);
+
+    public void RemoveOrder(PatientServiceOrder order) => _context.PatientServiceOrders.Remove(order);
 }

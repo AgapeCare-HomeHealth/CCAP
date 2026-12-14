@@ -7,33 +7,33 @@ namespace CCAP.Application.Features.Patients;
 /// Individual compliance items may be completed at any time; stage progression
 /// is calculated separately and remains sequential.
 /// </summary>
-internal static class PatientWorkflowStageRules
+public static class PatientWorkflowStageRules
 {
-    internal static readonly string[] Admission =
+    public static IReadOnlyList<string> Admission { get; } =
     [
         "PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED"
     ];
 
-    internal static readonly string[] Soc =
+    public static IReadOnlyList<string> Soc { get; } =
     [
         "DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED",
-        "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "POC_SIGNED",
-        "ORDERS_SIGNED", "DOCS_UPLOADED"
+        "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "DOCS_UPLOADED"
     ];
 
     // Only explicit Yes/No/N/A checklist items belong to workflow progression.
-    internal static readonly string[] OngoingCare =
+    public static IReadOnlyList<string> OngoingCare { get; } =
     [
-        "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL"
+        "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL",
+        "POC_SIGNED", "ONGOING_DOCS_UPLOADED", "ORDERS_SIGNED"
     ];
     // Recertification is now tracked as repeatable records on the patient workflow
     // details, rather than as a single Yes/No compliance requirement. This legacy
     // stage remains a transition checkpoint after Ongoing Care; it must not require
     // a recertification record before a patient can receive a final outcome (for
     // example, when the patient is discharged before another recertification).
-    internal static readonly string[] RecertOrDischarge = [];
+    public static IReadOnlyList<string> RecertOrDischarge { get; } = [];
 
-    internal static readonly string[] Discharge =
+    public static IReadOnlyList<string> Discharge { get; } =
     [
         "DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"
     ];

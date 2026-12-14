@@ -11,7 +11,7 @@ namespace CCAP.Application.Features.Patients;
 public static class PatientComplianceTaskSynchronizer
 {
     private static readonly HashSet<string> BackfilledRequirementCodes =
-        new(StringComparer.OrdinalIgnoreCase) { "POC_CREATED", "POC_SIGNED" };
+        new(StringComparer.OrdinalIgnoreCase) { "POC_CREATED", "POC_SIGNED", "ONGOING_DOCS_UPLOADED" };
 
     public static async Task EnsureAllAsync(
         Patient patient,

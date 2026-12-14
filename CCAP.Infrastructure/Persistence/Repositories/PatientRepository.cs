@@ -1,4 +1,5 @@
 using CCAP.Application.Abstractions.Persistence;
+using CCAP.Application.Features.Patients;
 using CCAP.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,16 +7,8 @@ namespace CCAP.Infrastructure.Persistence.Repositories;
 
 public sealed class PatientRepository : IPatientRepository
 {
-    private static readonly string[] AdmissionRequirementCodes =
-        ["PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED"];
-    private static readonly string[] SocRequirementCodes =
-        ["DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "POC_SIGNED", "ORDERS_SIGNED", "DOCS_UPLOADED"];
-    private static readonly string[] OngoingCareRequirementCodes =
-        ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL"];
     private static readonly string[] RecertificationCycleRequirementCodes =
         ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL", "POC_CREATED", "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"];
-    private static readonly string[] DischargeRequirementCodes =
-        ["DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"];
 
     private readonly AppDbContext _context;
 
@@ -106,6 +99,22 @@ public sealed class PatientRepository : IPatientRepository
                 x => x.PatientId == patientId,
                 cancellationToken);
     }
+
+    public Task<Patient?> GetByIdForNonAdmitAsync(
+        Guid patientId,
+        CancellationToken cancellationToken) =>
+        _context.Patients.FirstOrDefaultAsync(
+            patient => patient.PatientId == patientId,
+            cancellationToken);
+
+    public Task<Patient?> GetByIdForDeletionAsync(
+        Guid patientId,
+        CancellationToken cancellationToken) =>
+        _context.Patients
+            .Include(patient => patient.Referrals)
+            .FirstOrDefaultAsync(
+                patient => patient.PatientId == patientId,
+                cancellationToken);
 
 
     public async Task<(IReadOnlyList<Patient> Items, int TotalCount)> GetPagedAsync(
@@ -248,18 +257,18 @@ public sealed class PatientRepository : IPatientRepository
         if (!patient.InsuranceVerifiedAt.HasValue)
             return "Insurance";
 
-        if (!IsComplianceGroupComplete(patient, AdmissionRequirementCodes))
+        if (!IsComplianceGroupComplete(patient, PatientWorkflowStageRules.Admission))
             return "Admission";
 
-        if (!IsComplianceGroupComplete(patient, SocRequirementCodes))
+        if (!IsComplianceGroupComplete(patient, PatientWorkflowStageRules.Soc))
             return "SOC";
 
-        var ongoingComplete = IsComplianceGroupComplete(patient, OngoingCareRequirementCodes) &&
+        var ongoingComplete = IsComplianceGroupComplete(patient, PatientWorkflowStageRules.OngoingCare) &&
             AreRecertificationCyclesComplete(patient);
         if (!ongoingComplete)
             return "On-Going Care";
 
-        return DischargeRequirementCodes.Any(code => patient.ComplianceRecords.Any(record =>
+        return PatientWorkflowStageRules.Discharge.Any(code => patient.ComplianceRecords.Any(record =>
                 record.IsCompleted && string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)))
             ? "Discharge"
             : "Recertification";
@@ -402,5 +411,13 @@ public sealed class PatientRepository : IPatientRepository
         Patient patient)
     {
         _context.Patients.Update(patient);
+    }
+
+    public void RemoveForDeletion(Patient patient)
+    {
+        // Referral.Patient is configured with Restrict, so remove referrals
+        // explicitly before deleting the patient.
+        _context.Referrals.RemoveRange(patient.Referrals);
+        _context.Patients.Remove(patient);
     }
 }

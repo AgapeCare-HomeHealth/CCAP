@@ -795,6 +795,59 @@ namespace CCAP.Infrastructure.Migrations
                     b.ToTable("PatientCareLogs", "dbo");
                 });
 
+            modelBuilder.Entity("CCAP.Domain.Entities.PatientOrderManagementEntry", b =>
+                {
+                    b.Property<Guid>("PatientOrderManagementEntryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActivityType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateOnly>("OrderDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PatientName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("PatientOrderManagementEntryId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("PatientId", "DueDate");
+
+                    b.ToTable("PatientOrderManagementEntries", "dbo");
+                });
+
             modelBuilder.Entity("CCAP.Domain.Entities.PatientImportBatch", b =>
                 {
                     b.Property<Guid>("PatientImportBatchId")
@@ -1877,6 +1930,21 @@ namespace CCAP.Infrastructure.Migrations
                     b.Navigation("Patient");
 
                     b.Navigation("RecordedByUser");
+                });
+
+            modelBuilder.Entity("CCAP.Domain.Entities.PatientOrderManagementEntry", b =>
+                {
+                    b.HasOne("CCAP.Domain.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CCAP.Domain.Entities.Patient", null)
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CCAP.Domain.Entities.PatientImportRow", b =>

@@ -36,6 +36,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
     public DbSet<PatientAuditLog> PatientAuditLogs => Set<PatientAuditLog>();
     public DbSet<PatientCareLog> PatientCareLogs => Set<PatientCareLog>();
+    public DbSet<PatientOrderManagementEntry> PatientOrderManagementEntries => Set<PatientOrderManagementEntry>();
     public DbSet<PatientImportBatch> PatientImportBatches => Set<PatientImportBatch>();
     public DbSet<PatientImportRow> PatientImportRows => Set<PatientImportRow>();
     public DbSet<ReferralImportBatch> ReferralImportBatches => Set<ReferralImportBatch>();
@@ -478,6 +479,21 @@ public sealed class AppDbContext : DbContext
             e.HasOne(x=>x.Patient).WithMany().HasForeignKey(x=>x.PatientId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x=>x.RecordedByUser).WithMany().HasForeignKey(x=>x.RecordedByUserId).OnDelete(DeleteBehavior.Restrict); 
             e.HasIndex(x=>new{x.PatientId,x.LogType,x.RecordedAt});
+        });
+
+        modelBuilder.Entity<PatientOrderManagementEntry>(e =>
+        {
+            e.ToTable("PatientOrderManagementEntries");
+            e.HasKey(x => x.PatientOrderManagementEntryId);
+            e.Property(x => x.PatientName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.ActivityType).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Label).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            e.Property(x => x.CreatedAt).IsRequired();
+            e.Property(x => x.UpdatedAt).IsRequired();
+            e.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.PatientId, x.DueDate });
         });
 
         modelBuilder.Entity<PatientAuditLog>(e =>

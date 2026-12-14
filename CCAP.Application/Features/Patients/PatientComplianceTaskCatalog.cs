@@ -10,7 +10,7 @@ public static class PatientComplianceTaskCatalog
         ["PRO_RECEIVED"] = ("PRO Received", "Confirm PRO has been received."),
         ["H_AND_P_RECEIVED"] = ("H&P", "Confirm H&P has been received."),
         ["F2F_RECEIVED"] = ("F2F Received", "Confirm Face-to-Face documentation has been received."),
-        ["PCP_CONFIRMED"] = ("PCP Confirmed", "Confirm the primary care physician."),
+        ["PCP_CONFIRMED"] = ("PCP Verified", "Confirm the primary care physician has been verified."),
         ["DME_MED_SUPPLY"] = ("DME / Med Supply", "Confirm DME and medical supplies."),
         ["SIGNED_CONSENTS"] = ("Signed Consents", "Confirm required consents are signed."),
         ["NOA_FILED"] = ("NOA", "Confirm the Notice of Admission is filed."),
@@ -23,10 +23,18 @@ public static class PatientComplianceTaskCatalog
         ["QA_APPROVAL"] = ("QA Approval — PO/POC Ready for Faxing", "Confirm QA approval and PO/POC readiness for faxing."),
         ["POC_CREATED"] = ("POC Created", "Confirm the plan of care has been created."),
         ["POC_SIGNED"] = ("POC Signed", "Confirm the plan of care has been signed."),
+        ["ONGOING_DOCS_UPLOADED"] = ("Docs Uploaded", "Confirm the required ongoing-care documents are uploaded."),
         ["DISCHARGE_SUMMARY_SIGNED"] = ("DC Summary Signed", "Confirm the discharge summary is signed."),
         ["NOMNC_SIGNED"] = ("NOMNC Signed", "Confirm NOMNC is signed.")
     };
 
-    public static string TaskTitle(string requirementCode) =>
-        Items.TryGetValue(requirementCode, out var item) ? $"Compliance: {item.Title}" : $"Compliance: {requirementCode}";
+    public static string TaskTitle(string requirementCode)
+    {
+        if (string.Equals(requirementCode, "ONGOING_DOCS_UPLOADED", StringComparison.OrdinalIgnoreCase))
+            return "Compliance: On-Going Care Docs Uploaded";
+
+        return Items.TryGetValue(requirementCode, out var item)
+            ? $"Compliance: {item.Title}"
+            : $"Compliance: {requirementCode}";
+    }
 }

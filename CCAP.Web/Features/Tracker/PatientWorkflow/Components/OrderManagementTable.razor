@@ -1,0 +1,277 @@
+@using CCAP.Web.Features.Tracker.PatientWorkflow.Models
+@using CCAP.Web.Features.Tracker.PatientWorkflow.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject PatientCareManagementService CareService
+
+<section class="card shadow-sm border-0 order-management-card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center gap-3">
+        <div>
+            <h5 class="mb-1">Order Management</h5>
+            <small class="text-muted">Track order activity, priority, due date, and follow-up status.</small>
+        </div>
+        @if (CanManageRecords)
+        {
+        <button type="button" class="btn btn-primary btn-sm text-nowrap" @onclick="StartAdd">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add Order
+        </button>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="p-3"><SweetAlertError Message="@ErrorMessage" /></div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Patient Name</th>
+                    <th scope="col">Activity Type</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Label</th>
+                    <th scope="col">Due Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Entries.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No orders added yet. Select “Add Order” to enter one.</td></tr>
+                }
+                else
+                {
+                    @foreach (var entry in Entries.OrderBy(x => x.DueDate).ThenByDescending(x => x.OrderDate))
+                    {
+                        <tr @key="entry.PatientOrderManagementEntryId">
+                            <td>@entry.PatientName</td>
+                            <td>@entry.ActivityType</td>
+                            <td>@entry.OrderDate.ToString("MM/dd/yyyy")</td>
+                            <td><span class="badge rounded-pill @GetLabelClass(entry.Label)">@entry.Label</span></td>
+                            <td>@entry.DueDate.ToString("MM/dd/yyyy")</td>
+                            <td><span class="badge rounded-pill @GetStatusClass(entry.Status)">@entry.Status</span></td>
+                            <td class="text-end text-nowrap">
+                                @if (CanManageRecords)
+                                {
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1" title="Edit order" aria-label="Edit order for @entry.PatientName" @onclick="() => StartEdit(entry)">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                }
+                                @if (CanDeleteRecords)
+                                {
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Delete order" aria-label="Delete order for @entry.PatientName" disabled="@Saving" @onclick="() => DeleteAsync(entry)">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (ShowForm)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="order-management-form-title">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 id="order-management-form-title" class="modal-title">@(EditingEntryId.HasValue ? "Edit order" : "Add order")</h5>
+                    <button type="button" class="btn-close" aria-label="Close" @onclick="CloseForm"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrWhiteSpace(FormError))
+                    {
+                        <div class="alert alert-danger" role="alert">@FormError</div>
+                    }
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="order-patient-name">Patient Name <span class="text-danger">*</span></label>
+                            <input id="order-patient-name" class="form-control" maxlength="200" autocomplete="off" @bind="Form.PatientName" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="order-activity-type">Activity Type <span class="text-danger">*</span></label>
+                            <input id="order-activity-type" class="form-control" maxlength="200" @bind="Form.ActivityType" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="order-order-date">Date <span class="text-danger">*</span></label>
+                            <InputDate id="order-order-date" class="form-control" @bind-Value="Form.OrderDate" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="order-label">Label <span class="text-danger">*</span></label>
+                            <select id="order-label" class="form-select" @bind="Form.Label">
+                                <option value="">Select label</option>
+                                @foreach (var label in LabelOptions)
+                                {
+                                    <option value="@label">@label</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="order-due-date">Due Date <span class="text-danger">*</span></label>
+                            <InputDate id="order-due-date" class="form-control" @bind-Value="Form.DueDate" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="order-status">Status <span class="text-danger">*</span></label>
+                            <select id="order-status" class="form-select" @bind="Form.Status">
+                                <option value="">Select status</option>
+                                @foreach (var status in StatusOptions)
+                                {
+                                    <option value="@status">@status</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-text mt-3">Save one order at a time. Select “Add Order” again whenever you need another entry.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" disabled="@Saving" @onclick="CloseForm">Cancel</button>
+                    <button type="button" class="btn btn-primary" disabled="@Saving" @onclick="SaveAsync">
+                        @(Saving ? "Saving..." : EditingEntryId.HasValue ? "Save Changes" : "Save Order")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid PatientId { get; set; }
+    [Parameter] public List<PatientOrderManagementEntryDto> Entries { get; set; } = [];
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private static readonly string[] LabelOptions = ["CRITICAL", "CRITICAL SUBSEQUENT", "MID CRITICAL", "NON CRITICAL"];
+    private static readonly string[] StatusOptions = ["FAXED", "SIGNED", "FAX 1X", "REFAX 2X", "REFAX 3X", "FOR LIAISE"];
+    private bool ShowForm;
+    private bool Saving;
+    private bool CanManageRecords;
+    private bool CanDeleteRecords;
+    private Guid? EditingEntryId;
+    private string? ErrorMessage;
+    private string? FormError;
+    private EntryFormModel Form = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var isAdministrator = user.IsInRole("Administrator");
+        CanManageRecords = isAdministrator || user.HasClaim("permission", "patients.manage");
+        CanDeleteRecords = isAdministrator || user.HasClaim("permission", "patients.records.delete");
+    }
+
+    private void StartAdd()
+    {
+        ErrorMessage = null;
+        FormError = null;
+        EditingEntryId = null;
+        Form = new EntryFormModel
+        {
+            OrderDate = DateOnly.FromDateTime(DateTime.Today)
+        };
+        ShowForm = true;
+    }
+
+    private void StartEdit(PatientOrderManagementEntryDto entry)
+    {
+        ErrorMessage = null;
+        FormError = null;
+        EditingEntryId = entry.PatientOrderManagementEntryId;
+        Form = new EntryFormModel
+        {
+            PatientName = entry.PatientName,
+            ActivityType = entry.ActivityType,
+            OrderDate = entry.OrderDate,
+            Label = entry.Label,
+            DueDate = entry.DueDate,
+            Status = entry.Status
+        };
+        ShowForm = true;
+    }
+
+    private void CloseForm()
+    {
+        if (Saving) return;
+        ShowForm = false;
+        EditingEntryId = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        FormError = null;
+        if (string.IsNullOrWhiteSpace(Form.PatientName)) { FormError = "Enter the patient name."; return; }
+        if (string.IsNullOrWhiteSpace(Form.ActivityType)) { FormError = "Enter the activity type."; return; }
+        if (!Form.OrderDate.HasValue) { FormError = "Select the order date."; return; }
+        if (string.IsNullOrWhiteSpace(Form.Label)) { FormError = "Select a label."; return; }
+        if (!Form.DueDate.HasValue) { FormError = "Select the due date."; return; }
+        if (string.IsNullOrWhiteSpace(Form.Status)) { FormError = "Select a status."; return; }
+
+        var entry = new PatientOrderManagementEntryDto
+        {
+            PatientOrderManagementEntryId = EditingEntryId ?? Guid.Empty,
+            PatientName = Form.PatientName.Trim(),
+            ActivityType = Form.ActivityType.Trim(),
+            OrderDate = Form.OrderDate.Value,
+            Label = Form.Label,
+            DueDate = Form.DueDate.Value,
+            Status = Form.Status
+        };
+
+        Saving = true;
+        try
+        {
+            if (EditingEntryId.HasValue)
+                await CareService.UpdateOrderManagementEntryAsync(PatientId, entry);
+            else
+                await CareService.AddOrderManagementEntryAsync(PatientId, entry);
+            ShowForm = false;
+            EditingEntryId = null;
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception ex) { FormError = ex.Message; }
+        finally { Saving = false; }
+    }
+
+    private async Task DeleteAsync(PatientOrderManagementEntryDto entry)
+    {
+        ErrorMessage = null;
+        Saving = true;
+        try
+        {
+            await CareService.DeleteOrderManagementEntryAsync(PatientId, entry.PatientOrderManagementEntryId);
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception ex) { ErrorMessage = ex.Message; }
+        finally { Saving = false; }
+    }
+
+    private static string GetLabelClass(string label) => label switch
+    {
+        "CRITICAL" => "bg-danger",
+        "CRITICAL SUBSEQUENT" => "bg-warning text-dark",
+        "MID CRITICAL" => "bg-info text-dark",
+        _ => "bg-secondary"
+    };
+
+    private static string GetStatusClass(string status) => status switch
+    {
+        "SIGNED" => "bg-success",
+        "FAXED" => "bg-primary",
+        "FOR LIAISE" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+
+    private sealed class EntryFormModel
+    {
+        public string PatientName { get; set; } = string.Empty;
+        public string ActivityType { get; set; } = string.Empty;
+        public DateOnly? OrderDate { get; set; }
+        public string Label { get; set; } = string.Empty;
+        public DateOnly? DueDate { get; set; }
+        public string Status { get; set; } = string.Empty;
+    }
+}
