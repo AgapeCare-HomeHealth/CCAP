@@ -24,6 +24,21 @@
             <small id="patient-search-help">For example, enter a patient name or diagnosis.</small>
         </div>
 
+        @if (!HideStatusFilter)
+        {
+            <div class="patient-filter-field">
+                <label for="patient-status">STATUS</label>
+                <select id="patient-status" class="form-select" @bind="DraftFilter.Status">
+                    <option value="">All statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Tif">TIF</option>
+                    <option value="OnHold">On Hold</option>
+                    <option value="Discharged">Discharged</option>
+                </select>
+            </div>
+        }
+
         @if (!HideEpisodeFilter)
         {
             <div class="patient-filter-field">
@@ -38,23 +53,7 @@
                     <option value="RECERT">RECERT</option>
                     <option value="TIF">TIF</option>
                     <option value="ROC">ROC</option>
-                    <option value="Discharge">Discharge</option>
-                    <option value="DISCHARGED">Discharged</option>
-                </select>
-            </div>
-        }
-
-        @if (!HideStatusFilter)
-        {
-            <div class="patient-filter-field">
-                <label for="patient-status">Status</label>
-                <select id="patient-status" class="form-select" @bind="DraftFilter.Status">
-                    <option value="">All statuses</option>
-                    <option value="Active">Active</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Tif">TIF</option>
-                    <option value="OnHold">On Hold</option>
-                    <option value="Discharged">Discharged</option>
+                    <option value="DC CLOSEOUT">DC Closeout</option>
                 </select>
             </div>
         }

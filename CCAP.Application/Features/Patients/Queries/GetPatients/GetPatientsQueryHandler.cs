@@ -84,51 +84,5 @@ public sealed class GetPatientsQueryHandler
     }
 
     private static string GetEpisode(Patient patient)
-    {
-        if (string.Equals(patient.FinalStatus, "Discharged", StringComparison.OrdinalIgnoreCase))
-            return "DISCHARGED";
-
-        if (patient.DischargeDate.HasValue)
-            return "DISCHARGED";
-
-        var workflowStage = GetCurrentWorkflowStage(patient);
-        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase))
-            return "RECERT";
-
-        if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
-            return "TIF";
-
-        if (patient.RocDate.HasValue)
-            return "ROC";
-
-        return workflowStage;
-    }
-
-    private static string GetCurrentWorkflowStage(Patient patient)
-    {
-        static bool AllComplete(Patient p, IEnumerable<string> codes) =>
-            codes.All(code => p.ComplianceRecords.Any(record => record.IsCompleted &&
-                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
-
-        if (patient.Referrals.Count == 0)
-            return "Referral";
-
-        if (!patient.InsuranceVerifiedAt.HasValue)
-            return "Insurance";
-
-        if (!AllComplete(patient, PatientWorkflowStageRules.Admission))
-            return "Admission";
-
-        if (!AllComplete(patient, PatientWorkflowStageRules.Soc))
-            return "SOC";
-
-        if (!AllComplete(patient, PatientWorkflowStageRules.OngoingCare))
-            return "On-Going Care";
-
-        var dischargeWorkStarted = PatientWorkflowStageRules.Discharge
-            .Any(code => patient.ComplianceRecords.Any(record => record.IsCompleted &&
-                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
-
-        return dischargeWorkStarted ? "Discharge" : "Recertification";
-    }
+        => PatientWorkflowStageRules.GetMilestone(patient);
 }
