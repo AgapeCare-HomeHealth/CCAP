@@ -38,6 +38,72 @@ public static class PatientWorkflowStageRules
         "DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"
     ];
 
+    public static string GetMilestone(Patient patient)
+    {
+        if (!string.IsNullOrWhiteSpace(patient.FinalStatus) ||
+            patient.Status == CCAP.Domain.Enums.PatientStatus.Archived)
+            return "ARCHIVED";
+
+        var workflowStage = GetCurrentWorkflowStage(patient);
+        var dischargeWorkStarted = Discharge.Any(code => patient.ComplianceRecords.Any(record =>
+            record.IsCompleted && string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+        if (patient.DischargeDate.HasValue || dischargeWorkStarted ||
+            string.Equals(workflowStage, "Discharge", StringComparison.OrdinalIgnoreCase))
+            return "DC CLOSEOUT";
+
+        if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
+            return "TIF";
+
+        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase) &&
+            HasRecertificationRecord(patient))
+            return "RECERT";
+
+        if (patient.RocDate.HasValue)
+            return "ROC";
+
+        return string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase)
+            ? "RECERT"
+            : workflowStage;
+    }
+
+    private static string GetCurrentWorkflowStage(Patient patient)
+    {
+        static bool AllComplete(Patient p, IEnumerable<string> codes) =>
+            codes.All(code => p.ComplianceRecords.Any(record => record.IsCompleted &&
+                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+
+        if (patient.Referrals.Count == 0)
+            return "Referral";
+
+        if (!patient.InsuranceVerifiedAt.HasValue)
+            return "Insurance";
+
+        if (!AllComplete(patient, Admission))
+            return "Admission";
+
+        if (!AllComplete(patient, Soc))
+            return "SOC";
+
+        if (!IsGroupComplete(patient, patient.ComplianceRecords, OngoingCare))
+            return "On-Going Care";
+
+        return "Recertification";
+    }
+
+    private static bool HasRecertificationRecord(Patient patient)
+    {
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(patient.RecertificationRecordsJson);
+            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array &&
+                document.RootElement.GetArrayLength() > 0;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
+    }
+
     internal static bool IsGroupComplete(Patient patient, IEnumerable<ComplianceRecord> records, IEnumerable<string> codes)
     {
         var items = records.ToList();

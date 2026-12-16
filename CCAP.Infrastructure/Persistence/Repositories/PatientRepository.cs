@@ -7,9 +7,6 @@ namespace CCAP.Infrastructure.Persistence.Repositories;
 
 public sealed class PatientRepository : IPatientRepository
 {
-    private static readonly string[] RecertificationCycleRequirementCodes =
-        ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL", "POC_CREATED", "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"];
-
     private readonly AppDbContext _context;
 
     public PatientRepository(
@@ -226,145 +223,10 @@ public sealed class PatientRepository : IPatientRepository
     }
 
     private static bool MatchesEpisode(Patient patient, string episode)
-    {
-        return string.Equals(GetMilestone(patient), episode, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string GetMilestone(Patient patient)
-    {
-        if (string.Equals(patient.FinalStatus, "Discharged", StringComparison.OrdinalIgnoreCase) ||
-            patient.DischargeDate.HasValue)
-            return "DISCHARGED";
-
-        var workflowStage = GetCurrentWorkflowStage(patient);
-        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase))
-            return "RECERT";
-
-        if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
-            return "TIF";
-
-        if (patient.RocDate.HasValue)
-            return "ROC";
-
-        return workflowStage;
-    }
-
-    private static string GetCurrentWorkflowStage(Patient patient)
-    {
-        if (patient.Referrals.Count == 0)
-            return "Referral";
-
-        if (!patient.InsuranceVerifiedAt.HasValue)
-            return "Insurance";
-
-        if (!IsComplianceGroupComplete(patient, PatientWorkflowStageRules.Admission))
-            return "Admission";
-
-        if (!IsComplianceGroupComplete(patient, PatientWorkflowStageRules.Soc))
-            return "SOC";
-
-        var ongoingComplete = IsComplianceGroupComplete(patient, PatientWorkflowStageRules.OngoingCare) &&
-            AreRecertificationCyclesComplete(patient);
-        if (!ongoingComplete)
-            return "On-Going Care";
-
-        return PatientWorkflowStageRules.Discharge.Any(code => patient.ComplianceRecords.Any(record =>
-                record.IsCompleted && string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)))
-            ? "Discharge"
-            : "Recertification";
-    }
-
-    private static bool IsComplianceGroupComplete(Patient patient, IEnumerable<string> codes) =>
-        codes.All(code => patient.ComplianceRecords.Any(record => record.IsCompleted &&
-            string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
-
-    private static bool AreRecertificationCyclesComplete(Patient patient)
-    {
-        try
-        {
-            using var document = System.Text.Json.JsonDocument.Parse(patient.RecertificationRecordsJson);
-            if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array)
-                return false;
-
-            foreach (var record in document.RootElement.EnumerateArray())
-            {
-                if (!TryGetProperty(record, "OngoingCareItems", out var cycleItems) ||
-                    cycleItems.ValueKind != System.Text.Json.JsonValueKind.Array ||
-                    cycleItems.GetArrayLength() == 0)
-                    continue;
-
-                foreach (var code in RecertificationCycleRequirementCodes)
-                {
-                    var completed = cycleItems.EnumerateArray().Any(item =>
-                        TryGetProperty(item, "RequirementCode", out var codeValue) &&
-                        string.Equals(codeValue.GetString(), code, StringComparison.OrdinalIgnoreCase) &&
-                        TryGetProperty(item, "Status", out var statusValue) &&
-                        (string.Equals(statusValue.GetString(), "YES", StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(statusValue.GetString(), "N/A", StringComparison.OrdinalIgnoreCase)));
-
-                    if (!completed)
-                        return false;
-                }
-            }
-
-            return true;
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return false;
-        }
-    }
-
-    private static bool TryGetProperty(System.Text.Json.JsonElement element, string name, out System.Text.Json.JsonElement value)
-    {
-        if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
-        {
-            foreach (var property in element.EnumerateObject())
-            {
-                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
-                {
-                    value = property.Value;
-                    return true;
-                }
-            }
-        }
-
-        value = default;
-        return false;
-    }
-
-    private static DateOnly? GetLatestRecertDate(Patient patient)
-    {
-        var dates = new List<DateOnly>();
-        if (patient.RecertDate.HasValue)
-            dates.Add(patient.RecertDate.Value);
-
-        try
-        {
-            using var document = System.Text.Json.JsonDocument.Parse(patient.RecertificationRecordsJson);
-            if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
-            {
-                foreach (var record in document.RootElement.EnumerateArray())
-                {
-                    foreach (var property in record.EnumerateObject())
-                    {
-                        if (string.Equals(property.Name, "ReceivedDate", StringComparison.OrdinalIgnoreCase) &&
-                            property.Value.ValueKind == System.Text.Json.JsonValueKind.String &&
-                            DateOnly.TryParse(property.Value.GetString(), out var receivedDate))
-                        {
-                            dates.Add(receivedDate);
-                        }
-                    }
-                }
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            // Keep the legacy single-date value if a historical JSON payload is invalid.
-        }
-
-        return dates.Count == 0 ? null : dates.Max();
-    }
+        => string.Equals(
+            CCAP.Application.Features.Patients.PatientWorkflowStageRules.GetMilestone(patient),
+            episode,
+            StringComparison.OrdinalIgnoreCase);
 
     public Task<List<Patient>> GetAllAsync(
         CancellationToken cancellationToken)
