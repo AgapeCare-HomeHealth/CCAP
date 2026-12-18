@@ -78,7 +78,7 @@ public sealed class GetPatientWorkflowQueryHandler
                 "PRE_AUTH_RECEIVED", "PRO_RECEIVED",
                 "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED",
                 "DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE",
-                "SOC_FEEDBACK_FROM_PATIENT", "AVS_RECEIVED",
+                "SOC_FEEDBACK_FROM_PATIENT", "AVS_RECEIVED", "DOCS_UPLOADED_SOC",
                 "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL",
                 "POC_CREATED", "POC_SIGNED", "ORDERS_SIGNED", "DOCS_UPLOADED",
                 "DISCHARGE_SUMMARY_SIGNED", "NOMNC_SIGNED"
@@ -267,6 +267,11 @@ public sealed class GetPatientWorkflowQueryHandler
 
         var complianceItems =
             patient.ComplianceRecords
+                .GroupBy(x => x.RequirementCode, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group
+                    .OrderByDescending(x => x.IsCompleted)
+                    .ThenByDescending(x => x.CompletedAt)
+                    .First())
                 .OrderBy(x => GetComplianceOrder(x.RequirementCode))
                 .Select(x => new ComplianceItemResponseDto
                 {
@@ -584,9 +589,9 @@ public sealed class GetPatientWorkflowQueryHandler
         return requirementCode.Trim().ToUpperInvariant() switch
         {
             "PRE_AUTH_RECEIVED" or "PRO_RECEIVED"
-                or "H_AND_P_RECEIVED" or "F2F_RECEIVED" => 1,
+                or "H_AND_P_RECEIVED" or "F2F_RECEIVED" or "PCP_CONFIRMED" => 1,
             "DME_MED_SUPPLY" or "SIGNED_CONSENTS" or "NOA_FILED" or "OASIS_SOC_COMPLETE"
-                or "SOC_FEEDBACK_FROM_PATIENT" or "AVS_RECEIVED" or "PCP_CONFIRMED" or "POC_CREATED" => 2,
+                or "SOC_FEEDBACK_FROM_PATIENT" or "AVS_RECEIVED" or "POC_CREATED" or "DOCS_UPLOADED_SOC" => 2,
             "CASE_MIX_IDENTIFIED" or "CASE_MIX_PLOTTED" or "QA_APPROVAL"
                 or "POC_SIGNED" or "ORDERS_SIGNED" or "DOCS_UPLOADED" => 3,
             "DISCHARGE_SUMMARY_SIGNED" or "NOMNC_SIGNED" => 5,
@@ -880,6 +885,7 @@ public sealed class GetPatientWorkflowQueryHandler
             "OASIS_SOC_COMPLETE" => "OASIS / SOC Compliant",
             "SOC_FEEDBACK_FROM_PATIENT" => "SOC Feedback from Patient",
             "AVS_RECEIVED" => "AVS Docs Uploaded",
+            "DOCS_UPLOADED_SOC" => "Docs Uploaded — SOC checkpoint",
             "CASE_MIX_IDENTIFIED" => "Case Mix Identified",
             "CASE_MIX_TYPE" => "Case Mix Type",
             "CASE_MIX_PLOTTED" => "Case Mix Plotted",
@@ -906,9 +912,10 @@ public sealed class GetPatientWorkflowQueryHandler
         {
             "PRE_AUTH_RECEIVED" => 1, "PRE_AUTH_DUE" => 2, "NUMBER_OF_VISITS" => 3,
             "PRO_RECEIVED" => 4, "H_AND_P_RECEIVED" => 5, "F2F_RECEIVED" => 6,
-            "PCP_CONFIRMED" => 16, "HOSPITAL_DC_SUMMARY" => 8,
+            "PCP_CONFIRMED" => 7, "HOSPITAL_DC_SUMMARY" => 8,
             "DME_MED_SUPPLY" => 10, "SIGNED_CONSENTS" => 11, "NOA_FILED" => 12,
             "OASIS_SOC_COMPLETE" => 13, "SOC_FEEDBACK_FROM_PATIENT" => 14, "AVS_RECEIVED" => 15,
+            "DOCS_UPLOADED_SOC" => 16,
             "POC_CREATED" => 17, "POC_SIGNED" => 18, "ORDERS_SIGNED" => 19, "DOCS_UPLOADED" => 20,
             "CASE_MIX_IDENTIFIED" => 21, "CASE_MIX_TYPE" => 22, "CASE_MIX_PLOTTED" => 23,
             "QA_APPROVAL" => 24, "TIF_DATE" => 28, "ROC" => 29,

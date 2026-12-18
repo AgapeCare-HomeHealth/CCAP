@@ -362,8 +362,8 @@ public sealed class CreateReferralIntakeCommandHandler
         await AddCompliance(patient.PatientId, "NOA_FILED", "Confirm the Notice of Admission is filed.", cancellationToken);
         await AddCompliance(patient.PatientId, "OASIS_SOC_COMPLETE", "Confirm OASIS / SOC compliance.", cancellationToken);
         await AddCompliance(patient.PatientId, "AVS_RECEIVED", "Confirm AVS documents have been uploaded.", cancellationToken);
-        await AddCompliance(patient.PatientId, "PCP_CONFIRMED", "Confirm the primary care physician.", cancellationToken);
         await AddCompliance(patient.PatientId, "POC_CREATED", "Confirm the plan of care has been created.", cancellationToken);
+        await AddCompliance(patient.PatientId, "DOCS_UPLOADED_SOC", "Confirm required SOC documents are uploaded.", cancellationToken);
 
         // ON-GOING CARE
         await AddCompliance(patient.PatientId, "CASE_MIX_IDENTIFIED", "Confirm case mix has been identified.", cancellationToken);

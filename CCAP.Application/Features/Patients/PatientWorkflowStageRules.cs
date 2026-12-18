@@ -11,13 +11,13 @@ public static class PatientWorkflowStageRules
 {
     internal static readonly string[] Admission =
     [
-        "PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED"
+        "PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED"
     ];
 
     internal static readonly string[] Soc =
     [
         "DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED",
-        "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "PCP_CONFIRMED", "POC_CREATED"
+        "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "DOCS_UPLOADED_SOC"
     ];
 
     // Only explicit Yes/No/N/A checklist items belong to workflow progression.
@@ -114,9 +114,7 @@ public static class PatientWorkflowStageRules
     public static bool ShouldBeActiveAfterAdmission(Patient patient, IEnumerable<ComplianceRecord> records)
     {
         var complianceRecords = records.ToList();
-        return IsGroupComplete(patient, complianceRecords, Admission) ||
-            Soc.Any(code => complianceRecords.Any(record => record.IsCompleted &&
-                string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+        return IsGroupComplete(patient, complianceRecords, Admission);
     }
 
     public static int CountCompletedItems(Patient patient, IEnumerable<string> codes) =>

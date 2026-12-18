@@ -30,21 +30,19 @@
 
     <div class="card shadow-sm border-0 mb-4">
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <div><h5 class="mb-1">Admission Required Values</h5><small class="text-muted">Enter the actual due date and authorized visit count. Saving valid values completes these requirements automatically.</small></div>
+        <div><h5 class="mb-1">Additional Admission Details</h5><small class="text-muted">Optional reference details. These values do not determine Admission checklist completion.</small></div>
         <button class="btn btn-sm btn-primary" @onclick='() => SaveDetailsAsync("Admission")' disabled="@IsSavingDetails">@(IsSavingDetails ? "Saving..." : "Save Values")</button>
       </div>
       <div class="card-body"><div class="row g-3">
         <div class="col-md-6">
-          <DateField Label="Pre-Auth Due Date" Value="@Workflow.WorkflowDetails.PreAuthDueDate" ValueChanged="@(v => Workflow.WorkflowDetails.PreAuthDueDate = v)" />
-          @if (Workflow.WorkflowDetails.PreAuthDueDate.HasValue) { <div class="small text-success mt-1"><i class="bi bi-check-circle me-1"></i>Date entered — requirement completed when saved.</div> }
-          else { <div class="small text-muted mt-1">Required: enter the pre-authorization due date.</div> }
+          <DateField Label="Pre-Auth Due Date (Optional)" Value="@Workflow.WorkflowDetails.PreAuthDueDate" ValueChanged="@(v => Workflow.WorkflowDetails.PreAuthDueDate = v)" />
+          @if (Workflow.WorkflowDetails.PreAuthDueDate.HasValue) { <div class="small text-muted mt-1">Due date provided for reference; save to keep this detail.</div> }
         </div>
         <div class="col-md-6">
-          <NumberField Label="Number of Visits" Value="@Workflow.WorkflowDetails.NumberOfVisits" ValueChanged="@(v => Workflow.WorkflowDetails.NumberOfVisits = v)" />
-          @if (Workflow.WorkflowDetails.NumberOfVisits.HasValue && Workflow.WorkflowDetails.NumberOfVisits.Value > 0) { <div class="small text-success mt-1"><i class="bi bi-check-circle me-1"></i>Visit count entered — requirement completed when saved.</div> }
-          else { <div class="small text-muted mt-1">Required: enter a number greater than zero.</div> }
+          <NumberField Label="Number of Visits (Optional)" Value="@Workflow.WorkflowDetails.NumberOfVisits" ValueChanged="@(v => Workflow.WorkflowDetails.NumberOfVisits = v)" />
+          @if (Workflow.WorkflowDetails.NumberOfVisits.HasValue && Workflow.WorkflowDetails.NumberOfVisits.Value > 0) { <div class="small text-muted mt-1">Visit count provided for reference; save to keep this detail.</div> }
         </div>
-        <TextField Label="Hospital DC Summary Notes" Value="@Workflow.WorkflowDetails.HospitalDcSummaryNotes" ValueChanged="@(v => Workflow.WorkflowDetails.HospitalDcSummaryNotes = v)" Wide="true" />
+        <TextField Label="Hospital DC Summary Notes (Optional)" Value="@Workflow.WorkflowDetails.HospitalDcSummaryNotes" ValueChanged="@(v => Workflow.WorkflowDetails.HospitalDcSummaryNotes = v)" Wide="true" />
       </div></div>
     </div>
     </section>
@@ -249,8 +247,8 @@
      }
  }
  private IEnumerable<ComplianceItemDto> Items => Workflow.ComplianceItems ?? [];
- private static readonly string[] AdmissionRequirementCodes = ["PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED"];
- private static readonly string[] SocRequirementCodes = ["DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "PCP_CONFIRMED", "POC_CREATED"];
+ private static readonly string[] AdmissionRequirementCodes = ["PRE_AUTH_RECEIVED", "PRO_RECEIVED", "H_AND_P_RECEIVED", "F2F_RECEIVED", "PCP_CONFIRMED"];
+ private static readonly string[] SocRequirementCodes = ["DME_MED_SUPPLY", "SIGNED_CONSENTS", "NOA_FILED", "OASIS_SOC_COMPLETE", "AVS_RECEIVED", "POC_CREATED", "DOCS_UPLOADED_SOC"];
  private static readonly string[] OngoingCareRequirementCodes = ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL", "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"];
  private static readonly string[] RecertificationCycleRequirementCodes = ["CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL", "POC_CREATED", "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"];
 
