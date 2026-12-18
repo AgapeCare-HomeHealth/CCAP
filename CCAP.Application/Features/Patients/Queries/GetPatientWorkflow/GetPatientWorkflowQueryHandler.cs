@@ -619,9 +619,10 @@ public sealed class GetPatientWorkflowQueryHandler
         var admissionCompleted = referralCompleted && insuranceCompleted
             && AllComplete(patient, admissionRequirementCodes);
         var socCompleted = admissionCompleted && AllComplete(patient, socRequirementCodes);
-        var ongoingCareCompleted = socCompleted
-            && PatientWorkflowStageRules.IsGroupComplete(
-                patient, patient.ComplianceRecords, ongoingCareRequirementCodes);
+        var ongoingCareCompleted = socCompleted &&
+            (PatientWorkflowStageRules.IsGroupComplete(
+                patient, patient.ComplianceRecords, ongoingCareRequirementCodes) ||
+             HasRecertificationRecord(patient));
         var dischargeWorkStarted = dischargeRequirementCodes
             .Any(code => IsComplianceCompleted(patient, code));
         var recertCompleted = ongoingCareCompleted

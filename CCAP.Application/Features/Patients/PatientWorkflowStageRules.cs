@@ -57,19 +57,58 @@ public static class PatientWorkflowStageRules
             string.Equals(workflowStage, "Discharge", StringComparison.OrdinalIgnoreCase))
             return "DC CLOSEOUT";
 
-        if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
-            return "TIF";
+        var recertificationRecords = GetRecertificationRecords(patient);
+        var latestEpisodeMilestone = GetLatestEpisodeMilestone(patient, recertificationRecords);
+        if (latestEpisodeMilestone is not null)
+            return latestEpisodeMilestone;
 
-        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase) &&
-            HasRecertificationRecord(patient))
-            return "RECERT";
-
-        if (patient.RocDate.HasValue)
-            return "ROC";
-
-        return string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase)
+        return recertificationRecords.Count > 0 ||
+            string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase)
             ? "RECERT"
             : workflowStage;
+    }
+
+    private static string? GetLatestEpisodeMilestone(
+        Patient patient,
+        IReadOnlyList<Commands.UpdateWorkflowDetails.RecertificationRecordCommandDto> recertificationRecords)
+    {
+        // Once a recertification record exists, its last entry represents the
+        // current cycle. Dates from earlier recertification entries must not
+        // override this cycle's milestone.
+        if (recertificationRecords.Count > 0)
+        {
+            var latestEntry = recertificationRecords[^1];
+            var currentCycleMilestones = new List<(DateOnly Date, string Milestone, int TiePriority)>();
+            if (latestEntry.OngoingCareTifDate.HasValue)
+                currentCycleMilestones.Add((latestEntry.OngoingCareTifDate.Value, "TIF", 1));
+            if (latestEntry.OngoingCareRocDate.HasValue)
+                currentCycleMilestones.Add((latestEntry.OngoingCareRocDate.Value, "ROC", 2));
+
+            if (currentCycleMilestones.Count == 0)
+                return "RECERT";
+
+            return currentCycleMilestones
+                .OrderByDescending(item => item.Date)
+                .ThenByDescending(item => item.TiePriority)
+                .First()
+                .Milestone;
+        }
+
+        var datedMilestones = new List<(DateOnly Date, string Milestone, int TiePriority)>();
+        if (patient.TifDate.HasValue)
+            datedMilestones.Add((patient.TifDate.Value, "TIF", 1));
+        if (patient.RocDate.HasValue)
+            datedMilestones.Add((patient.RocDate.Value, "ROC", 2));
+        if (patient.RecertDate.HasValue)
+            datedMilestones.Add((patient.RecertDate.Value, "RECERT", 3));
+
+        return datedMilestones.Count == 0
+            ? null
+            : datedMilestones
+                .OrderByDescending(item => item.Date)
+                .ThenByDescending(item => item.TiePriority)
+                .First()
+                .Milestone;
     }
 
     public static bool ShouldBeActiveAfterAdmission(Patient patient, IEnumerable<ComplianceRecord> records)
@@ -158,7 +197,8 @@ public static class PatientWorkflowStageRules
         if (!AllComplete(patient, Soc))
             return "SOC";
 
-        if (!IsGroupComplete(patient, patient.ComplianceRecords, OngoingCare))
+        if (!IsGroupComplete(patient, patient.ComplianceRecords, OngoingCare) &&
+            !HasRecertificationRecord(patient))
             return "On-Going Care";
 
         var dischargeWorkStarted = Discharge.Any(code => patient.ComplianceRecords.Any(record =>

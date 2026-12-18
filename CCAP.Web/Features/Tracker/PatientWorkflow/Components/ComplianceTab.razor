@@ -7,13 +7,13 @@
 @inject Microsoft.JSInterop.IJSRuntime JS
 
 <div class="compliance-page">
-    @if (IsSaving)
+    @if (IsSaving || IsSavingRecertification)
     {
         <div class="compliance-loading-overlay" role="alert" aria-live="assertive" aria-busy="true">
             <div class="compliance-loading-content">
                 <span class="spinner-border text-primary compliance-loading-spinner" aria-hidden="true"></span>
-                <div class="fw-semibold mt-3">Updating compliance status...</div>
-                <div class="small text-muted mt-1">Please wait while the change is saved and the workflow is refreshed.</div>
+                <div class="fw-semibold mt-3">@(IsSavingRecertification ? "Saving recertification..." : "Updating compliance status...")</div>
+                <div class="small text-muted mt-1">@(IsSavingRecertification ? "Please wait while the recertification record is saved." : "Please wait while the change is saved and the workflow is refreshed.")</div>
             </div>
         </div>
     }
@@ -99,11 +99,15 @@
             </div>
           </div>
           <div class="recertification-actions">
-            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="AddRecertificationRow">
-              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add recertification
-            </button>
-            <button type="button" class="btn btn-sm btn-primary" @onclick='() => SaveDetailsAsync("Recertification")' disabled="@IsSavingDetails">
-              <i class="bi bi-check2 me-1" aria-hidden="true"></i>@(IsSavingDetails ? "Saving..." : "Save records")
+            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="AddRecertificationRowAsync" disabled="@IsSavingRecertification">
+              @if (IsSavingRecertification)
+              {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span><span>Saving...</span>
+              }
+              else
+              {
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i><span>Add recertification</span>
+              }
             </button>
           </div>
         </div>
@@ -120,8 +124,15 @@
             <div class="recertification-empty-icon"><i class="bi bi-clipboard2-plus" aria-hidden="true"></i></div>
             <div class="fw-semibold">No recertifications recorded yet</div>
             <div class="small text-muted mt-1">Add a record when a recertification is received. Each entry keeps its own date and notification status.</div>
-            <button type="button" class="btn btn-sm btn-outline-primary mt-3" @onclick="AddRecertificationRow">
-              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add first recertification
+            <button type="button" class="btn btn-sm btn-outline-primary mt-3" @onclick="AddRecertificationRowAsync" disabled="@IsSavingRecertification">
+              @if (IsSavingRecertification)
+              {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span><span>Saving...</span>
+              }
+              else
+              {
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i><span>Add first recertification</span>
+              }
             </button>
           </div>
         }
@@ -139,15 +150,15 @@
                   <tr @key="row.Id">
                     <td><span class="recertification-row-number">@(index + 1)</span></td>
                     <td>
-                      <InputDate class="form-control recertification-date-input" @bind-Value="row.ReceivedDate" />
+                      <InputDate class="form-control recertification-date-input" @bind-Value="row.ReceivedDate" @bind-Value:after="SaveRecertificationRecordsAsync" disabled="@IsSavingRecertification" />
                     </td>
                     <td>
-                      <select class="form-select recertification-status-input" @bind="row.PcpPtNotified" aria-label="PCP and PT notification status for recertification @(index + 1)">
+                      <select class="form-select recertification-status-input" @bind="row.PcpPtNotified" @bind:after="SaveRecertificationRecordsAsync" aria-label="PCP and PT notification status for recertification @(index + 1)" disabled="@IsSavingRecertification">
                         <option value="">Select status...</option><option value="YES">Yes — Complete</option><option value="NO">No — Outstanding</option><option value="N/A">N/A — Complete</option>
                       </select>
                     </td>
                     <td class="text-center">
-                      <button type="button" class="btn btn-sm btn-outline-danger recertification-remove-btn" title="Remove this record" aria-label="Remove recertification @(index + 1)" @onclick="() => RemoveRecertificationRow(row.Id)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                      <button type="button" class="btn btn-sm btn-outline-danger recertification-remove-btn" title="Remove this record" aria-label="Remove recertification @(index + 1)" @onclick="() => RemoveRecertificationRowAsync(row.Id)" disabled="@IsSavingRecertification"><i class="bi bi-trash" aria-hidden="true"></i></button>
                     </td>
                   </tr>
                   @if (row.OngoingCareItems.Count > 0)
@@ -159,7 +170,7 @@
                         <div class="row g-3 mb-3">
                           <div class="col-md-4">
                             <label class="form-label">Case Mix Type</label>
-                            <select class="form-select" @bind="row.OngoingCareCaseMixType">
+                            <select class="form-select" @bind="row.OngoingCareCaseMixType" @bind:after="SaveRecertificationRecordsAsync" disabled="@IsSavingRecertification">
                               <option value="">Not recorded</option>
                               @foreach (var option in CaseMixOptions)
                               {
@@ -167,15 +178,15 @@
                               }
                             </select>
                           </div>
-                          <DateField Label="TIF Date" Value="@row.OngoingCareTifDate" ValueChanged="@(value => row.OngoingCareTifDate = value)" />
-                          <DateField Label="ROC Date" Value="@row.OngoingCareRocDate" ValueChanged="@(value => row.OngoingCareRocDate = value)" />
+                          <DateField Label="TIF Date" Value="@row.OngoingCareTifDate" ValueChanged="@(async value => { row.OngoingCareTifDate = value; await SaveRecertificationRecordsAsync(); })" />
+                          <DateField Label="ROC Date" Value="@row.OngoingCareRocDate" ValueChanged="@(async value => { row.OngoingCareRocDate = value; await SaveRecertificationRecordsAsync(); })" />
                         </div>
                         <div class="row g-3">
                           @foreach (var item in row.OngoingCareItems)
                           {
                             <div class="col-lg-4" @key="(row.Id, item.RequirementCode)">
                               <label class="form-label">@GetRecertificationOngoingCareLabel(item.RequirementCode)</label>
-                              <select class="form-select form-select-sm" @bind="item.Status" aria-label="@GetRecertificationOngoingCareLabel(item.RequirementCode) status for recertification @(index + 1)">
+                              <select class="form-select form-select-sm" @bind="item.Status" @bind:after="SaveRecertificationRecordsAsync" aria-label="@GetRecertificationOngoingCareLabel(item.RequirementCode) status for recertification @(index + 1)" disabled="@IsSavingRecertification">
                                 <option value="">Select status...</option>
                                 <option value="YES">Yes — Complete</option>
                                 <option value="NO">No — Outstanding</option>
@@ -192,7 +203,7 @@
               </tbody>
             </table>
           </div>
-          <div class="recertification-footer-note"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Records are listed in entry order. Save records after adding or editing entries.</div>
+          <div class="recertification-footer-note"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Records are listed in entry order. Changes save automatically when records are added, edited, or removed.</div>
         }
       </div>
     </section>
@@ -213,7 +224,7 @@
 
 @code {
  [Parameter] public Guid PatientId {get;set;} [Parameter] public PatientWorkflowDto Workflow {get;set;} = new(); [Parameter] public EventCallback OnCompleted {get;set;}
- private bool IsSaving; private bool IsSavingDetails; private List<LookupOptionDto> CaseMixOptions = []; private string? SavingRequirementCode;
+ private bool IsSaving; private bool IsSavingDetails; private bool IsSavingRecertification; private List<LookupOptionDto> CaseMixOptions = []; private string? SavingRequirementCode;
  private List<RecertificationRecordDto> RecertificationRecords => Workflow?.WorkflowDetails?.RecertificationRecords ?? [];
  private int RecertificationCount => RecertificationRecords.Count;
  // Counts represent actual records only. No record is created or counted when another recertification was not needed.
@@ -292,19 +303,65 @@
      if (errorMessage is not null)
          await ShowErrorAlertAsync(errorMessage);
  }
- private void AddRecertificationRow()
+ private async Task AddRecertificationRowAsync()
  {
-     Workflow.WorkflowDetails.RecertificationRecords.Add(new RecertificationRecordDto
+     if (IsSavingRecertification) return;
+     var record = new RecertificationRecordDto
      {
          Id = Guid.NewGuid(),
          OngoingCareItems = RecertificationCycleRequirementCodes
              .Select(code => new RecertificationOngoingCareItemDto { RequirementCode = code })
              .ToList()
-     });
+     };
+     RecertificationRecords.Add(record);
+     if (!await PersistRecertificationRecordsAsync())
+     {
+         RecertificationRecords.RemoveAll(x => x.Id == record.Id);
+         await InvokeAsync(StateHasChanged);
+     }
  }
- private void RemoveRecertificationRow(Guid id)
+ private async Task RemoveRecertificationRowAsync(Guid id)
  {
-     Workflow.WorkflowDetails.RecertificationRecords.RemoveAll(x => x.Id == id);
+     if (IsSavingRecertification) return;
+     var index = RecertificationRecords.FindIndex(x => x.Id == id);
+     if (index < 0) return;
+     var record = RecertificationRecords[index];
+     RecertificationRecords.RemoveAt(index);
+     if (!await PersistRecertificationRecordsAsync())
+     {
+         RecertificationRecords.Insert(Math.Min(index, RecertificationRecords.Count), record);
+         await InvokeAsync(StateHasChanged);
+     }
+ }
+ private async Task SaveRecertificationRecordsAsync() => await PersistRecertificationRecordsAsync();
+ private async Task<bool> PersistRecertificationRecordsAsync()
+ {
+     if (IsSavingRecertification) return false;
+     IsSavingRecertification = true;
+     await InvokeAsync(StateHasChanged);
+     string? errorMessage = null;
+     try
+     {
+         await WorkflowService.UpdateWorkflowDetailsAsync(PatientId, Workflow.WorkflowDetails, "Recertification");
+     }
+     catch (Exception ex)
+     {
+         errorMessage = ex.Message;
+     }
+     finally
+     {
+         IsSavingRecertification = false;
+         await InvokeAsync(StateHasChanged);
+     }
+
+     if (errorMessage is not null)
+     {
+         await ShowErrorAlertAsync(errorMessage);
+         return false;
+     }
+
+     await OnCompleted.InvokeAsync();
+     return true;
  }
  private async Task SaveDetailsAsync(string section)
  {
