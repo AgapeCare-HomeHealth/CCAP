@@ -40,6 +40,18 @@ public sealed class MyTaskDto
 
     public string AssignedTo { get; set; } = string.Empty;
 
+    public Guid? PrimaryCareCoordinatorId { get; set; }
+
+    public string PrimaryCareCoordinatorName { get; set; } = string.Empty;
+
+    public Guid? SecondaryCareCoordinatorId { get; set; }
+
+    public string SecondaryCareCoordinatorName { get; set; } = string.Empty;
+
+    public Guid? BackupCareCoordinatorId { get; set; }
+
+    public string BackupCareCoordinatorName { get; set; } = string.Empty;
+
     public string AssignedClinician { get; set; } = string.Empty;
 
     public string CurrentStage { get; set; } = string.Empty;

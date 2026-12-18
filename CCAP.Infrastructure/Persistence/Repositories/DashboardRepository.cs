@@ -59,6 +59,18 @@ public sealed class DashboardRepository : IDashboardRepository
                 AssignedTo = x.AssignedUser == null
                     ? (x.Patient.Coordinator == null ? "Unassigned" : x.Patient.Coordinator.FirstName + " " + x.Patient.Coordinator.LastName)
                     : x.AssignedUser.FirstName + " " + x.AssignedUser.LastName,
+                PrimaryCareCoordinatorId = x.Patient.CoordinatorId,
+                PrimaryCareCoordinatorName = x.Patient.Coordinator == null
+                    ? string.Empty
+                    : (x.Patient.Coordinator.FirstName + " " + x.Patient.Coordinator.LastName).Trim(),
+                SecondaryCareCoordinatorId = x.Patient.SecondaryCoordinatorId,
+                SecondaryCareCoordinatorName = x.Patient.SecondaryCoordinator == null
+                    ? string.Empty
+                    : (x.Patient.SecondaryCoordinator.FirstName + " " + x.Patient.SecondaryCoordinator.LastName).Trim(),
+                BackupCareCoordinatorId = x.Patient.BackupCoordinatorId,
+                BackupCareCoordinatorName = x.Patient.BackupCoordinator == null
+                    ? string.Empty
+                    : (x.Patient.BackupCoordinator.FirstName + " " + x.Patient.BackupCoordinator.LastName).Trim(),
                 AssignedClinician = x.Patient.Clinician == null ? "Unassigned" : x.Patient.Clinician.FirstName + " " + x.Patient.Clinician.LastName,
                 CurrentStage = "Compliance",
                 PatientCoordinatorRole = isAdministrator
