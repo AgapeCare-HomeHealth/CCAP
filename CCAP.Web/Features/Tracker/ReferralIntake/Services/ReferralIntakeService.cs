@@ -879,6 +879,18 @@ public sealed class ReferralIntakeService
         await _api.EnsureSuccessAsync(response, cancellationToken);
     }
 
+    public async Task UpdateFirstMarketingCallAsync(
+        Guid referralId,
+        string? firstMarketingCall,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await _api.PutAsJsonAsync(
+            $"api/referrals/{referralId}/tracker/first-marketing-call",
+            new { ReferralId = referralId, FirstMarketingCall = firstMarketingCall },
+            cancellationToken);
+        await _api.EnsureSuccessAsync(response, cancellationToken);
+    }
+
     public async Task ArchiveReferralTrackerEntryAsync(
         Guid referralId,
         CancellationToken cancellationToken = default)

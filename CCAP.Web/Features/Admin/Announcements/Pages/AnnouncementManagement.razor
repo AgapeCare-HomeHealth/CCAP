@@ -1,5 +1,5 @@
 @page "/admin/announcements"
-@attribute [CcapAuthorize(Roles = "Administrator")]
+@attribute [CcapAuthorize(Policy = "announcements.view")]
 @using CCAP.Web.Features.Authentication.Services
 @using CCAP.Web.Features.Dashboard.Models
 @inject CcapApiClient Api

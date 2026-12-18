@@ -188,8 +188,16 @@ public sealed class CcapAuthenticationStateProvider : AuthenticationStateProvide
 
     private static IEnumerable<string> GetViewPermissions(string? role, JwtSecurityToken jwt)
     {
+        var tokenPermissions = jwt.Claims
+            .Where(c => c.Type == "permission")
+            .Select(c => c.Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (tokenPermissions.Length > 0)
+            return tokenPermissions;
+
         if (string.Equals(role, "Administrator", StringComparison.OrdinalIgnoreCase))
-            return jwt.Claims.Where(c => c.Type == "permission").Select(c => c.Value).Distinct(StringComparer.OrdinalIgnoreCase);
+            return tokenPermissions;
 
         if (string.Equals(role, "Care Coordinator", StringComparison.OrdinalIgnoreCase))
         {

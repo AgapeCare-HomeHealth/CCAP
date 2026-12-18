@@ -112,6 +112,12 @@ public sealed class ReferralTrackerEntry
         UpdatedAt = DateTime.UtcNow;
     }
 
+    public void UpdateFirstMarketingCall(string? firstMarketingCall)
+    {
+        FirstMarketingCall = firstMarketingCall?.Trim() ?? string.Empty;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void Archive(Guid archivedByUserId)
     {
         if (archivedByUserId == Guid.Empty)

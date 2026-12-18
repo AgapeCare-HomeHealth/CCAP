@@ -50,26 +50,26 @@ public static class PatientWorkflowStageRules
             patient.Status == CCAP.Domain.Enums.PatientStatus.Archived)
             return "ARCHIVED";
 
-        if (patient.DischargeDate.HasValue)
-            return "DC CLOSEOUT";
-
         var workflowStage = GetCurrentWorkflowStage(patient);
-        if (string.Equals(workflowStage, "Discharge", StringComparison.OrdinalIgnoreCase))
+        var dischargeWorkStarted = Discharge.Any(code => patient.ComplianceRecords.Any(record =>
+            record.IsCompleted && string.Equals(record.RequirementCode, code, StringComparison.OrdinalIgnoreCase)));
+        if (patient.DischargeDate.HasValue || dischargeWorkStarted ||
+            string.Equals(workflowStage, "Discharge", StringComparison.OrdinalIgnoreCase))
             return "DC CLOSEOUT";
 
         if (patient.TifDate.HasValue && !patient.RocDate.HasValue)
             return "TIF";
 
+        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase) &&
+            HasRecertificationRecord(patient))
+            return "RECERT";
+
         if (patient.RocDate.HasValue)
             return "ROC";
 
-        if (HasRecertificationRecord(patient))
-            return "RECERT";
-
-        if (string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase))
-            return "On-Going Care";
-
-        return workflowStage;
+        return string.Equals(workflowStage, "Recertification", StringComparison.OrdinalIgnoreCase)
+            ? "RECERT"
+            : workflowStage;
     }
 
     public static bool ShouldBeActiveAfterAdmission(Patient patient, IEnumerable<ComplianceRecord> records)

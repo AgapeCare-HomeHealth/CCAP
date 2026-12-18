@@ -2,10 +2,19 @@
 @attribute [CcapAuthorize]
 
 @inject NavigationManager Navigation
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider
 
 @code {
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        Navigation.NavigateTo("/dashboard");
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var destination = user.HasClaim("permission", "dashboard.view")
+            ? "/dashboard"
+            : user.HasClaim("permission", "referral-tracker.view")
+                ? "/referrals/list"
+                : user.HasClaim("permission", "patients.view")
+                    ? "/patients"
+                    : "/login";
+        Navigation.NavigateTo(destination, replace: true);
     }
 }

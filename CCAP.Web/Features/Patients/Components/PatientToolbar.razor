@@ -45,11 +45,14 @@
                 <label for="patient-episode">Milestone</label>
                 <select id="patient-episode" class="form-select" @bind="DraftFilter.Episode">
                     <option value="">All milestones</option>
+                    <option value="Referral">Referral</option>
+                    <option value="Insurance">Insurance</option>
+                    <option value="Admission">Admission</option>
+                    <option value="SOC">SOC</option>
+                    <option value="On-Going Care">On-Going Care</option>
                     <option value="RECERT">RECERT</option>
                     <option value="TIF">TIF</option>
                     <option value="ROC">ROC</option>
-                    <option value="SOC">SOC</option>
-                    <option value="On-Going Care">On-Going Care</option>
                     <option value="DC CLOSEOUT">DC Closeout</option>
                 </select>
             </div>

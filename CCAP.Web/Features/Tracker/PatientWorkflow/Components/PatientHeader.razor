@@ -170,7 +170,7 @@
                 <!-- Edit -->
                 <div class="col-auto ms-xl-auto">
 
-                    @if (IsAdministrator)
+                    @if (CanDeletePatient)
                     {
                         <button type="button" class="btn btn-danger me-2" @onclick="DeletePatientAsync" disabled="@Saving">
                             <i class="bi bi-trash"></i> Delete Patient
@@ -194,7 +194,8 @@
 <PatientEditModal Visible="ShowEditModal"
                   Model="Editor"
                   Saving="Saving"
-                  IsAdministrator="IsAdministrator"
+                  CanManageAssignments="CanManageAssignments"
+                  CanArchive="CanArchivePatient"
                   Coordinators="Coordinators"
                   ErrorMessage="@EditError"
                   OnSave="SaveEdit"
@@ -285,16 +286,20 @@
     private bool Saving;
     private string? EditError;
     private PatientEditModel Editor = new();
-    private bool IsAdministrator;
+    private bool CanManageAssignments;
+    private bool CanArchivePatient;
+    private bool CanDeletePatient;
     private List<UserDto> Coordinators = [];
 
     protected override async Task OnInitializedAsync()
     {
         var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        IsAdministrator = state.User.IsInRole("Administrator");
-        if (IsAdministrator)
+        CanManageAssignments = state.User.IsInRole("Administrator") || state.User.HasClaim("permission", "patients.manage.all");
+        CanArchivePatient = state.User.HasClaim("permission", "patients.archive");
+        CanDeletePatient = state.User.HasClaim("permission", "patients.delete");
+        if (CanManageAssignments)
         {
-            var users = await UserService.GetUsersAsync();
+            var users = await UserService.GetCoordinatorOptionsAsync();
             Coordinators = users.Where(x => x.IsActive &&
                 string.Equals(x.Role?.Trim(), "Care Coordinator", StringComparison.OrdinalIgnoreCase)).ToList();
         }
@@ -378,6 +383,7 @@
 
     private async Task NonAdmitAsync()
     {
+        if (!CanArchivePatient) return;
         if (!await JS.InvokeAsync<bool>("confirm", $"Mark {Patient.FullName} as Non-Admit and archive this patient?")) return;
         Saving = true; EditError = null;
         try
@@ -392,7 +398,7 @@
 
     private async Task DeletePatientAsync()
     {
-        if (!IsAdministrator) return;
+        if (!CanDeletePatient) return;
         if (!await JS.InvokeAsync<bool>("confirm", $"Permanently delete {Patient.FullName} and all related patient records? This cannot be undone.")) return;
         Saving = true;
         try

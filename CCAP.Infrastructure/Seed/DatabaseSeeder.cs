@@ -39,9 +39,39 @@ public static class DatabaseSeeder
             ("orders.view", "View Order Alerts", "Orders"),
             ("orders.manage", "Manage Order Alerts", "Orders"),
             ("lookups.view", "View Lookup Options", "Administration"),
+            ("lookups.admin.view", "View Lookup Options Administration", "Administration"),
             ("lookups.manage", "Manage Lookup Options", "Administration"),
             ("scheduling.view", "View Scheduling Calendar", "Scheduling"),
-            ("scheduling.manage", "Manage Scheduling Calendar", "Scheduling")
+            ("scheduling.manage", "Manage Scheduling Calendar", "Scheduling"),
+            ("users.delete", "Delete Users", "Users"),
+            ("roles.delete", "Delete Roles", "Roles"),
+            ("patients.view.all", "View All Patients", "Patients"),
+            ("patients.manage.all", "Manage All Patients", "Patients"),
+            ("patients.archived.view", "View Archived Patients", "Patients"),
+            ("patients.audit.view", "View Patient Audit Log", "Patients"),
+            ("patients.archive", "Archive or mark patients as non-admit", "Patients"),
+            ("patients.delete", "Delete Patients", "Patients"),
+            ("patients.records.delete", "Delete Patient Care Records", "Patients"),
+            ("patients.close-episode", "Close Patient Episode", "Patients"),
+            ("referral-tracker.view", "View Referral Tracker", "Referral Tracker"),
+            ("referral-tracker.create", "Create Referral Tracker Entries", "Referral Tracker"),
+            ("referral-tracker.manage-assigned", "Edit Assigned Tracker Entries", "Referral Tracker"),
+            ("referral-tracker.manage-all", "Edit All Tracker Entries", "Referral Tracker"),
+            ("referral-tracker.marketing-note.edit", "Edit First Marketing Note", "Referral Tracker"),
+            ("referral-tracker.archive", "Archive Referral Tracker Entries", "Referral Tracker"),
+            ("scheduling.view.all", "View All Schedules", "Scheduling"),
+            ("scheduling.manage.all", "Manage All Schedules", "Scheduling"),
+            ("scheduling.delete", "Delete Scheduled Visits", "Scheduling"),
+            ("lookups.delete", "Delete Lookup and Service Types", "Administration"),
+            ("patient-import.view", "View Patient Import", "Administration"),
+            ("patient-import.manage", "Manage Patient Imports", "Administration"),
+            ("referral-import.view", "View Referral Import", "Administration"),
+            ("referral-import.manage", "Manage Referral Imports", "Administration"),
+            ("calendar-import.view", "View Calendar Import", "Administration"),
+            ("calendar-import.manage", "Manage Calendar Imports", "Administration"),
+            ("announcements.view", "View Announcements Management", "Administration"),
+            ("announcements.manage", "Manage Announcements", "Administration"),
+            ("service-types.view", "View Service Types", "Administration")
         };
 
         var permissionEntities = new List<Permission>();
@@ -63,10 +93,13 @@ public static class DatabaseSeeder
         {
             ("Administrator", "Full system administration"),
             ("Care Coordinator", "Coordinates referrals and patient care"),
-            ("Clinician", "Provides and documents patient care")
+            ("Clinician", "Provides and documents patient care"),
+            ("Sub-Administrator", "Broad operational access without delete, archive, Admin tab, or permission administration"),
+            ("Marketing", "Referral Tracker access with first marketing note editing only")
         };
 
         var roles = new Dictionary<string, Role>(StringComparer.OrdinalIgnoreCase);
+        var newlyCreatedRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var definition in roleDefinitions)
         {
             var role = await context.Roles
@@ -76,6 +109,7 @@ public static class DatabaseSeeder
             {
                 role = new Role(definition.Item1, definition.Item2);
                 context.Roles.Add(role);
+                newlyCreatedRoles.Add(definition.Item1);
             }
 
             roles[role.RoleName] = role;
@@ -102,13 +136,26 @@ public static class DatabaseSeeder
         // Other roles receive only the permissions needed for their initial workflow.
         var rolePermissionCodes = new Dictionary<string, string[]>
         {
+            ["Sub-Administrator"] =
+            ["dashboard.view", "patients.view", "patients.view.all", "patients.manage", "patients.manage.all",
+             "patients.audit.view",
+             "referrals.view", "referrals.manage", "referral-tracker.view", "referral-tracker.create",
+             "referral-tracker.manage-assigned", "referral-tracker.manage-all",
+             "scheduling.view", "scheduling.view.all", "scheduling.manage", "scheduling.manage.all",
+             "notifications.view", "notifications.manage", "notes.view", "notes.manage",
+             "fax.view", "fax.manage", "labs.view", "labs.manage", "supplies.view", "supplies.manage",
+             "foley.view", "foley.manage", "orders.view", "orders.manage", "lookups.view"],
+            ["Marketing"] =
+            ["referral-tracker.view", "referral-tracker.marketing-note.edit"],
             ["Care Coordinator"] =
-            ["dashboard.view", "users.view", "roles.view", "patients.view", "patients.manage", "referrals.view", "referrals.manage", "scheduling.view", "scheduling.manage",
+            ["dashboard.view", "users.view", "roles.view", "patients.view", "patients.manage", "patients.records.delete", "patients.close-episode", "patients.archive", "referrals.view", "referrals.manage",
+             "referral-tracker.view", "referral-tracker.create", "referral-tracker.manage-assigned", "scheduling.view", "scheduling.manage",
+             "scheduling.delete",
              "fax.view", "fax.manage", "notifications.view", "notifications.manage", "notes.view", "notes.manage",
              "labs.view", "labs.manage", "supplies.view", "supplies.manage", "foley.view", "foley.manage",
              "orders.view", "orders.manage", "lookups.view"],
             ["Clinician"] =
-            ["dashboard.view", "patients.view", "patients.manage", "referrals.view", "scheduling.view", "fax.view", "fax.manage", "notifications.view", "notifications.manage",
+            ["dashboard.view", "patients.view", "patients.manage", "patients.records.delete", "patients.close-episode", "referrals.view", "scheduling.view", "fax.view", "fax.manage", "notifications.view", "notifications.manage",
              "notes.view", "notes.manage", "labs.view", "labs.manage", "supplies.view", "supplies.manage",
              "foley.view", "foley.manage", "orders.view", "orders.manage"],
         };
@@ -116,6 +163,13 @@ public static class DatabaseSeeder
         foreach (var pair in rolePermissionCodes)
         {
             var role = roles[pair.Key];
+
+            // New scoped roles are initialized once so a later administrator
+            // can remove permissions without the startup seeder restoring them.
+            if ((string.Equals(pair.Key, "Sub-Administrator", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(pair.Key, "Marketing", StringComparison.OrdinalIgnoreCase)) &&
+                !newlyCreatedRoles.Contains(pair.Key))
+                continue;
 
             var existingIds = await context.RolePermissions
                 .Where(x => x.RoleId == role.RoleId)

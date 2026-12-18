@@ -1,5 +1,5 @@
 @page "/admin/patient-import"
-@attribute [CcapAuthorize(Policy = "users.view")]
+@attribute [CcapAuthorize(Policy = "patient-import.view")]
 @using CCAP.Web.Features.Admin.PatientImport.Models
 @using CCAP.Web.Features.Admin.PatientImport.Services
 @inject PatientImportService ImportService

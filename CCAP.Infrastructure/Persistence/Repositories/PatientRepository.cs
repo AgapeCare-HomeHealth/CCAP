@@ -145,10 +145,7 @@ public sealed class PatientRepository : IPatientRepository
         }
         else if (!string.IsNullOrWhiteSpace(status) &&
                  Enum.TryParse<CCAP.Domain.Enums.PatientStatus>(status, true, out var parsedStatus) &&
-                 parsedStatus is CCAP.Domain.Enums.PatientStatus.Active or
-                     CCAP.Domain.Enums.PatientStatus.Pending or
-                     CCAP.Domain.Enums.PatientStatus.Tif or
-                     CCAP.Domain.Enums.PatientStatus.OnHold)
+                 parsedStatus is not (CCAP.Domain.Enums.PatientStatus.Completed or CCAP.Domain.Enums.PatientStatus.Cancelled or CCAP.Domain.Enums.PatientStatus.Archived))
         {
             query = query.Where(x =>
                 x.Status == parsedStatus &&
