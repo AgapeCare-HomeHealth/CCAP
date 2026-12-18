@@ -9,6 +9,7 @@
     <ProjectReference Include="..\CCAP.Infrastructure\CCAP.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -29,10 +30,7 @@
       <RapidOcrModelFiles Include="$(NuGetPackageRoot)rapidocrnet\4.2.0\**\ppocrv5_latin_dict.txt" />
     </ItemGroup>
     <MakeDir Directories="$(OutDir)models\v5" Condition="'@(RapidOcrModelFiles)' != ''" />
-    <Copy SourceFiles="@(RapidOcrModelFiles)"
-          DestinationFiles="@(RapidOcrModelFiles->'$(OutDir)models\v5\%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true"
-          Condition="'@(RapidOcrModelFiles)' != ''" />
+    <Copy SourceFiles="@(RapidOcrModelFiles)" DestinationFiles="@(RapidOcrModelFiles->'$(OutDir)models\v5\%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'@(RapidOcrModelFiles)' != ''" />
   </Target>
 
 
