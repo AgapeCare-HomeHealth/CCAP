@@ -32,11 +32,11 @@ public static class PatientWorkflowStageRules
         "CASE_MIX_IDENTIFIED", "CASE_MIX_PLOTTED", "QA_APPROVAL",
         "POC_CREATED", "POC_SIGNED", "DOCS_UPLOADED", "ORDERS_SIGNED"
     ];
-    // Recertification is now tracked as repeatable records on the patient workflow
-    // details, rather than as a single Yes/No compliance requirement. This legacy
-    // stage remains a transition checkpoint after Ongoing Care; it must not require
-    // a recertification record before a patient can receive a final outcome (for
-    // example, when the patient is discharged before another recertification).
+    // Recertification is tracked as repeatable workflow-detail records. The stage
+    // has no standalone compliance codes, but any saved recertification records
+    // must have their date, PCP/PT notification, and cycle checklist complete
+    // before Recertification can complete. No record is required when no new
+    // recertification occurred (for example, discharge before another cycle).
     internal static readonly string[] RecertOrDischarge = [];
 
     internal static readonly string[] Discharge =
@@ -123,7 +123,6 @@ public static class PatientWorkflowStageRules
 
     public static int CountCompletedRecertificationCycleItems(Patient patient) =>
         GetRecertificationRecords(patient)
-            .Where(record => record.OngoingCareItems is { Count: > 0 })
             .Sum(record => RecertificationCycleRequirements.Count(code => record.OngoingCareItems?.Any(item =>
                 string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase) &&
                 (string.Equals(item.Status, "YES", StringComparison.OrdinalIgnoreCase) ||
@@ -131,11 +130,29 @@ public static class PatientWorkflowStageRules
 
     public static int CountOutstandingRecertificationCycleItems(Patient patient) =>
         GetRecertificationRecords(patient)
-            .Where(record => record.OngoingCareItems is { Count: > 0 })
             .Sum(record => RecertificationCycleRequirements.Count(code => record.OngoingCareItems?.Any(item =>
                 string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase) &&
                 (string.Equals(item.Status, "YES", StringComparison.OrdinalIgnoreCase) ||
                  string.Equals(item.Status, "N/A", StringComparison.OrdinalIgnoreCase))) != true));
+
+    public static int CountCompleteRecertificationRecords(Patient patient) =>
+        GetRecertificationRecords(patient).Count(IsRecertificationRecordComplete);
+
+    public static int CountIncompleteRecertificationRecords(Patient patient) =>
+        GetRecertificationRecords(patient).Count(record => !IsRecertificationRecordComplete(record));
+
+    public static bool AreRecertificationRecordsComplete(Patient patient) =>
+        GetRecertificationRecords(patient).All(IsRecertificationRecordComplete);
+
+    private static bool IsRecertificationRecordComplete(
+        Commands.UpdateWorkflowDetails.RecertificationRecordCommandDto record) =>
+        record.ReceivedDate.HasValue &&
+        (string.Equals(record.PcpPtNotified, "YES", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(record.PcpPtNotified, "N/A", StringComparison.OrdinalIgnoreCase)) &&
+        RecertificationCycleRequirements.All(code => record.OngoingCareItems?.Any(item =>
+            string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase) &&
+            (string.Equals(item.Status, "YES", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(item.Status, "N/A", StringComparison.OrdinalIgnoreCase))) == true);
 
     public static int CountOutstandingItems(Patient patient)
     {
@@ -146,7 +163,8 @@ public static class PatientWorkflowStageRules
         if (!patient.InsuranceVerifiedAt.HasValue)
             outstanding++;
 
-        return outstanding + CountOutstandingRecertificationCycleItems(patient);
+        return outstanding + CountOutstandingRecertificationCycleItems(patient)
+            + CountIncompleteRecertificationRecords(patient);
     }
 
     private static List<Commands.UpdateWorkflowDetails.RecertificationRecordCommandDto> GetRecertificationRecords(Patient patient)
@@ -225,7 +243,6 @@ public static class PatientWorkflowStageRules
                     patient.RecertificationRecordsJson) ?? [];
 
             return recertificationRecords
-                .Where(record => record.OngoingCareItems is { Count: > 0 })
                 .All(record => RecertificationCycleRequirements.All(code =>
                 record.OngoingCareItems?.Any(item =>
                     string.Equals(item.RequirementCode, code, StringComparison.OrdinalIgnoreCase) &&

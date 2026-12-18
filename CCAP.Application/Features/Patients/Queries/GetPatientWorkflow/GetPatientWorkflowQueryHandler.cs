@@ -618,8 +618,11 @@ public sealed class GetPatientWorkflowQueryHandler
         var insuranceCompleted = patient.InsuranceVerifiedAt.HasValue;
         var admissionItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, admissionRequirementCodes);
         var socItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, socRequirementCodes);
-        var ongoingItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, ongoingCareRequirementCodes)
-            + PatientWorkflowStageRules.CountCompletedRecertificationCycleItems(patient);
+        var ongoingItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, ongoingCareRequirementCodes);
+        var recertificationItemsCompleted = PatientWorkflowStageRules.CountCompletedRecertificationCycleItems(patient)
+            + PatientWorkflowStageRules.CountCompleteRecertificationRecords(patient);
+        var recertificationItemsOutstanding = PatientWorkflowStageRules.CountOutstandingRecertificationCycleItems(patient)
+            + PatientWorkflowStageRules.CountIncompleteRecertificationRecords(patient);
         var dischargeItemsCompleted = PatientWorkflowStageRules.CountCompletedItems(patient, dischargeRequirementCodes);
         var admissionCompleted = referralCompleted && insuranceCompleted
             && AllComplete(patient, admissionRequirementCodes);
@@ -632,6 +635,7 @@ public sealed class GetPatientWorkflowQueryHandler
             .Any(code => IsComplianceCompleted(patient, code));
         var recertCompleted = ongoingCareCompleted
             && AllComplete(patient, recertRequirementCodes)
+            && PatientWorkflowStageRules.AreRecertificationRecordsComplete(patient)
             && dischargeWorkStarted;
         // A discharge date and checklist do not close the episode by themselves.
         // Keep this stage in progress until a final outcome is recorded.
@@ -661,12 +665,11 @@ public sealed class GetPatientWorkflowQueryHandler
                 ongoingCareCompleted ? (GetAdmissionCompletionDate(patient, ongoingCareRequirementCodes) ?? patient.TifDate?.ToDateTime(TimeOnly.MinValue)) : null,
                 completedItemCount: ongoingItemsCompleted,
                 outstandingItemCount: ongoingCareRequirementCodes.Length
-                    - PatientWorkflowStageRules.CountCompletedItems(patient, ongoingCareRequirementCodes)
-                    + PatientWorkflowStageRules.CountOutstandingRecertificationCycleItems(patient)),
+                    - PatientWorkflowStageRules.CountCompletedItems(patient, ongoingCareRequirementCodes)),
             CreateWorkflowStage(patient, 6, "RECERTIFICATION", "Recertification", recertCompleted,
                 recertCompleted ? GetAdmissionCompletionDate(patient, recertRequirementCodes) : null,
-                completedItemCount: HasRecertificationRecord(patient) ? 1 : 0,
-                outstandingItemCount: 0),
+                completedItemCount: recertificationItemsCompleted,
+                outstandingItemCount: recertificationItemsOutstanding),
             CreateWorkflowStage(patient, 7, "DISCHARGE", "Discharge", dischargeCompleted,
                 dischargeCompleted ? (patient.CareCompletedAt ?? GetAdmissionCompletionDate(patient, dischargeRequirementCodes) ?? patient.DischargeDate?.ToDateTime(TimeOnly.MinValue) ?? patient.TransferDate?.ToDateTime(TimeOnly.MinValue)) : null,
                 completedItemCount: dischargeItemsCompleted,
