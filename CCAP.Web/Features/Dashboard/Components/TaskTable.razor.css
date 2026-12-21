@@ -1,4 +1,6 @@
 .task-table {
+    width: max-content;
+    min-width: 850px;
     margin: 0;
 }
 
@@ -9,11 +11,6 @@
     max-height: 34rem;
     overflow-x: auto;
     overflow-y: auto;
-}
-
-.task-table {
-    width: max-content;
-    min-width: 850px;
 }
 
     .task-table thead th {
