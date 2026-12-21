@@ -1,15 +1,328 @@
-.patient-modal-backdrop{position:fixed;inset:0;z-index:1100;background:rgba(16,24,40,.52);display:grid;place-items:center;padding:1rem}
-.patient-reminder-modal{width:min(760px,100%);max-height:min(92vh,900px);display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(16,24,40,.25);overflow:hidden}
-.patient-modal-header,.patient-modal-footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.2rem 1.5rem;border-bottom:1px solid #e7ebf0}
-.patient-modal-header h2{margin:0;font-size:1.45rem;color:#1f2937}.patient-modal-eyebrow{margin:0 0 .2rem;color:#176b63;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}.patient-modal-patient{margin:.25rem 0 0;color:#526071;font-size:1.05rem}
-.patient-modal-close{width:44px;height:44px;border:1px solid #d5dce5;border-radius:10px;background:#fff;font-size:1.7rem;color:#344054}.patient-modal-body{padding:1.25rem 1.5rem;overflow:auto}.patient-modal-section+ .patient-modal-section{margin-top:1.4rem;padding-top:1.3rem;border-top:1px solid #e7ebf0}
-.patient-modal-section label{display:block;margin-bottom:.4rem;color:#344054;font-weight:600}.patient-note-input,.patient-reminder-form .form-control{min-height:44px;font-size:1rem}.patient-note-input{min-height:110px}.patient-modal-actions{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:.65rem}.patient-modal-feedback{color:#176b45}
-.patient-reminder-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem}.patient-reminder-heading h3{margin:0;font-size:1.1rem}.patient-reminder-heading p{margin:.2rem 0 0;color:#667085}.reminder-owner-label{padding:.35rem .65rem;border-radius:999px;background:#eef5f4;color:#176b63;font-weight:600;white-space:nowrap}.patient-modal-empty{padding:1rem;background:#f8fafc;border-radius:10px;color:#667085}
-.patient-reminder-list{list-style:none;margin:.8rem 0;padding:0;border:1px solid #e4e9ef;border-radius:10px}.patient-reminder-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem}.patient-reminder-row+.patient-reminder-row{border-top:1px solid #e9edf2}.patient-reminder-copy{display:flex;flex-direction:column;gap:.2rem}.patient-reminder-copy span,.patient-reminder-copy small{color:#667085}.patient-reminder-actions{display:flex;gap:.45rem;flex-wrap:wrap}.patient-add-reminder{margin-top:1rem;padding:1rem;background:#f8fafc;border:1px solid #e6ebf1;border-radius:10px}.patient-add-reminder h4{margin:0 0 .8rem;font-size:1rem}.patient-reminder-form{display:grid;grid-template-columns:minmax(180px,1fr) minmax(160px,.7fr) auto;align-items:end;gap:.65rem}.patient-modal-button{min-height:44px;white-space:nowrap}.patient-modal-error{margin:.6rem 0 0;color:#a4262c}.patient-modal-footer{justify-content:flex-end;border-top:1px solid #e7ebf0;border-bottom:0}.patient-modal-footer button{min-width:90px}
-@media(max-width:620px){.patient-modal-backdrop{padding:.35rem}.patient-modal-header,.patient-modal-body,.patient-modal-footer{padding:1rem}.patient-reminder-heading,.patient-reminder-row{align-items:flex-start;flex-direction:column}.patient-reminder-form{grid-template-columns:1fr}.patient-reminder-actions{width:100%}}
+.patient-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(16, 24, 40, .52);
+}
 
-.patient-reminder-edit-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(160px,.7fr) auto auto;align-items:end;gap:.65rem;padding:.8rem 1rem;background:#f8fafc;border-top:1px solid #e9edf2}.patient-reminder-edit-row label{margin-bottom:.35rem}
-.patient-reminder-status-pill{display:inline-flex;width:max-content;align-items:center;padding:.2rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700}.patient-reminder-status-pill.status-pending{background:#fff4d6;color:#805700}.patient-reminder-status-pill.status-completed{background:#e8f7ee;color:#146c43}.patient-reminder-status-pill.status-cancelled{background:#f2f4f7;color:#475467}.patient-reminder-list{border:2px solid #cbd5e1}
-@media(max-width:620px){.patient-reminder-edit-row{grid-template-columns:1fr}}
-.patient-reminder-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,auto);align-items:center}.patient-reminder-copy{min-width:0}.patient-reminder-copy time{color:#667085}.patient-reminder-row-side{display:flex;flex-direction:column;align-items:flex-end;gap:.45rem}.patient-reminder-row-side .patient-reminder-actions{justify-content:flex-end}.patient-reminder-copy .patient-reminder-urgency{margin-top:.15rem}
-@media(max-width:620px){.patient-reminder-row{grid-template-columns:minmax(0,1fr)}.patient-reminder-row-side{align-items:flex-start}.patient-reminder-row-side .patient-reminder-actions{justify-content:flex-start}}
+.patient-reminder-modal {
+    display: flex;
+    width: min(760px, 100%);
+    max-height: min(92vh, 900px);
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(16, 24, 40, .25);
+}
+
+.patient-modal-header,
+.patient-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid #e7ebf0;
+}
+
+.patient-modal-header h2 {
+    margin: 0;
+    color: #1f2937;
+    font-size: 1.45rem;
+}
+
+.patient-modal-eyebrow {
+    margin: 0 0 .2rem;
+    color: #176b63;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.patient-modal-patient {
+    margin: .25rem 0 0;
+    color: #526071;
+    font-size: 1.05rem;
+}
+
+.patient-modal-close {
+    width: 44px;
+    height: 44px;
+    border: 1px solid #d5dce5;
+    border-radius: 10px;
+    background: #fff;
+    color: #344054;
+    font-size: 1.7rem;
+}
+
+.patient-modal-body {
+    overflow: auto;
+    padding: 1.25rem 1.5rem;
+}
+
+.patient-modal-section + .patient-modal-section {
+    margin-top: 1.4rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid #e7ebf0;
+}
+
+.patient-modal-section label {
+    display: block;
+    margin-bottom: .4rem;
+    color: #344054;
+    font-weight: 600;
+}
+
+.patient-note-input,
+.patient-reminder-form .form-control {
+    min-height: 44px;
+    font-size: 1rem;
+}
+
+.patient-note-input {
+    min-height: 110px;
+}
+
+.patient-modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-top: .65rem;
+}
+
+.patient-modal-feedback {
+    color: #176b45;
+}
+
+.patient-reminder-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.patient-reminder-heading h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.patient-reminder-heading p {
+    margin: .2rem 0 0;
+    color: #667085;
+}
+
+.reminder-owner-label {
+    padding: .35rem .65rem;
+    border-radius: 999px;
+    background: #eef5f4;
+    color: #176b63;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.patient-modal-empty {
+    padding: 1rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #667085;
+}
+
+.patient-reminder-list {
+    margin: .8rem 0;
+    padding: 0;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    list-style: none;
+}
+
+.patient-reminder-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(135px, auto);
+    align-items: center;
+    gap: 1rem;
+    padding: .8rem 1rem;
+}
+
+.patient-reminder-row + .patient-reminder-row {
+    border-top: 1px solid #e9edf2;
+}
+
+.patient-reminder-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: .2rem;
+}
+
+.patient-reminder-copy span,
+.patient-reminder-copy small,
+.patient-reminder-copy time {
+    color: #667085;
+}
+
+.patient-reminder-urgency {
+    display: inline-flex;
+    width: max-content;
+    align-items: center;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.urgency-overdue {
+    background: #fdebed;
+    color: #a61e2b;
+}
+
+.urgency-due-today {
+    background: #fff4d6;
+    color: #805700;
+}
+
+.urgency-coming-soon {
+    background: #e8f1ff;
+    color: #1459a6;
+}
+
+.patient-reminder-row-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .45rem;
+}
+
+.patient-reminder-status-pill {
+    display: inline-flex;
+    width: max-content;
+    align-items: center;
+    padding: .2rem .6rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.patient-reminder-status-pill.status-pending {
+    background: #fff4d6;
+    color: #805700;
+}
+
+.patient-reminder-status-pill.status-completed {
+    background: #e8f7ee;
+    color: #146c43;
+}
+
+.patient-reminder-status-pill.status-cancelled {
+    background: #f2f4f7;
+    color: #475467;
+}
+
+.patient-reminder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+}
+
+.patient-add-reminder {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid #e6ebf1;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.patient-add-reminder h4 {
+    margin: 0 0 .8rem;
+    font-size: 1rem;
+}
+
+.patient-reminder-form {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(160px, .7fr) auto;
+    align-items: end;
+    gap: .65rem;
+}
+
+.patient-modal-button {
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.patient-modal-error {
+    margin: .6rem 0 0;
+    color: #a4262c;
+}
+
+.patient-modal-footer {
+    justify-content: flex-end;
+    border-top: 1px solid #e7ebf0;
+    border-bottom: 0;
+}
+
+.patient-modal-footer button {
+    min-width: 90px;
+}
+
+.patient-reminder-edit-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(160px, .7fr) auto auto;
+    align-items: end;
+    gap: .65rem;
+    padding: .8rem 1rem;
+    border-top: 1px solid #e9edf2;
+    background: #f8fafc;
+}
+
+.patient-reminder-edit-row label {
+    margin-bottom: .35rem;
+}
+
+.patient-reminder-copy .patient-reminder-urgency {
+    margin-top: .15rem;
+}
+
+@media (max-width: 620px) {
+    .patient-modal-backdrop {
+        padding: .35rem;
+    }
+
+    .patient-modal-header,
+    .patient-modal-body,
+    .patient-modal-footer {
+        padding: 1rem;
+    }
+
+    .patient-reminder-heading,
+    .patient-reminder-row {
+        align-items: flex-start;
+    }
+
+    .patient-reminder-heading {
+        flex-direction: column;
+    }
+
+    .patient-reminder-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .patient-reminder-row-side {
+        align-items: flex-start;
+    }
+
+    .patient-reminder-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .patient-reminder-form,
+    .patient-reminder-edit-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
