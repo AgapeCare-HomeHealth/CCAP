@@ -71,9 +71,80 @@ public sealed class PatientService
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<List<PatientReminderModel>> GetRemindersAsync(Guid patientId, CancellationToken cancellationToken = default)
+    {
+        if (_options.Enabled)
+            return _mock.PatientReminders.Where(x => x.PatientId == patientId).Select(x => new PatientReminderModel
+            {
+                PatientReminderId = x.PatientReminderId, PatientId = x.PatientId, PatientName = x.PatientName,
+                Title = x.Title, DueDate = x.DueDate, Status = x.Status, AssignedTo = x.AssignedTo,
+                AssignedToUserId = x.AssignedToUserId
+            }).ToList();
+        return await _api.GetFromJsonAsync<List<PatientReminderModel>>($"api/patients/{patientId}/reminders", cancellationToken) ?? [];
+    }
+
+    public async Task<Guid> AddReminderAsync(Guid patientId, string title, DateOnly dueDate, Guid assignedToUserId = default, CancellationToken cancellationToken = default)
+    {
+        if (_options.Enabled)
+        {
+            var patient = _mock.Patients.FirstOrDefault(x => x.PatientId == patientId) ?? throw new KeyNotFoundException("Patient not found.");
+            var mockReminder = new CCAP.Web.Features.Dashboard.Models.PatientReminderModel
+            {
+                PatientReminderId = Guid.NewGuid(), PatientId = patientId, PatientName = patient.Name,
+                Title = title.Trim(), DueDate = dueDate, Status = "Pending", AssignedTo = "You", AssignedToUserId = assignedToUserId
+            };
+            _mock.PatientReminders.Add(mockReminder);
+            return mockReminder.PatientReminderId;
+        }
+        using var response = await _api.PostAsJsonAsync($"api/patients/{patientId}/reminders", new { Title = title, DueDate = dueDate }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<CreatedReminderResponse>(cancellationToken: cancellationToken)
+            ?? throw new InvalidOperationException("The reminder was saved but the server did not return its ID.");
+        return result.PatientReminderId;
+    }
+
+    public async Task SetReminderStatusAsync(Guid reminderId, string status, CancellationToken cancellationToken = default)
+    {
+        if (_options.Enabled)
+        {
+            var reminder = _mock.PatientReminders.FirstOrDefault(x => x.PatientReminderId == reminderId) ?? throw new KeyNotFoundException("Reminder not found.");
+            reminder.Status = status;
+            return;
+        }
+        using var response = await _api.PutAsJsonAsync($"api/patients/reminders/{reminderId}/status", new { Status = status }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task UpdateReminderAsync(Guid reminderId, string title, DateOnly dueDate, CancellationToken cancellationToken = default)
+    {
+        if (_options.Enabled)
+        {
+            var reminder = _mock.PatientReminders.FirstOrDefault(x => x.PatientReminderId == reminderId) ?? throw new KeyNotFoundException("Reminder not found.");
+            reminder.Title = title.Trim();
+            reminder.DueDate = dueDate;
+            return;
+        }
+        using var response = await _api.PutAsJsonAsync($"api/patients/reminders/{reminderId}", new { Title = title, DueDate = dueDate }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task DeleteReminderAsync(Guid reminderId, CancellationToken cancellationToken = default)
+    {
+        if (_options.Enabled)
+        {
+            var reminder = _mock.PatientReminders.FirstOrDefault(x => x.PatientReminderId == reminderId) ?? throw new KeyNotFoundException("Reminder not found.");
+            reminder.Status = "Deleted";
+            return;
+        }
+        using var response = await _api.DeleteAsync($"api/patients/reminders/{reminderId}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     private static IEnumerable<PatientListItem> Sort(IEnumerable<PatientListItem> source, string by, bool desc)
     {
         Func<PatientListItem, object?> key = by.ToLowerInvariant() switch { "mrn" => x => x.MRN, "status" => x => x.Status, "diagnosis" => x => x.PrimaryDiagnosis, "clinician" => x => x.AssignedClinician, _ => x => x.Name };
         return desc ? source.OrderByDescending(key) : source.OrderBy(key);
     }
+
+    private sealed record CreatedReminderResponse(Guid PatientReminderId);
 }

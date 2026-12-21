@@ -106,6 +106,7 @@ public static class DependencyInjection
             CallNoteRepository>();
 
         services.AddScoped<IPatientAuditLogRepository, PatientAuditLogRepository>();
+        services.AddScoped<IPatientReminderRepository, PatientReminderRepository>();
         services.AddScoped<IPatientCareLogRepository, PatientCareLogRepository>();
         services.AddScoped<IPatientOrderManagementRepository, PatientOrderManagementRepository>();
 

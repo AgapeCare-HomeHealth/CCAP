@@ -24,17 +24,19 @@ else if (!string.IsNullOrWhiteSpace(ErrorMessage))
 }
 else
 {
-    <div class="mywork-page">
-        <HeaderSection UserName="@UserName" />
-        <StatisticsSection Statistics="@Data.Statistics" />
-        <TaskSection Tasks="@Data.Tasks" />
-        <BottomWidgets Referrals="@Data.RecentReferrals" Announcements="@Data.Announcements" />
+    <div class="mywork-page dashboard-bento">
+        <div class="dashboard-bento-header"><HeaderSection UserName="@UserName" /></div>
+        <div class="dashboard-bento-stats"><StatisticsSection Statistics="@Data.Statistics" /></div>
+        <div class="dashboard-bento-work"><DashboardWorkSection Tasks="@Data.Tasks" Reminders="@Data.PatientReminders" CanManageAllReminders="@CanManageAllReminders" CurrentUserId="@CurrentUserId" OnStatusChange="SetReminderStatusAsync" OnDeleteReminder="DeleteReminderAsync" /></div>
+        <div class="dashboard-bento-bottom"><BottomWidgets Referrals="@Data.RecentReferrals" Announcements="@Data.Announcements" /></div>
     </div>
 }
 
 @code {
     private DashboardData Data = new();
     private string UserName = string.Empty;
+    private bool CanManageAllReminders;
+    private Guid CurrentUserId;
 
     private bool IsLoading = true;
     private bool IsRefreshing;
@@ -49,6 +51,8 @@ else
         UserName = user.FindFirst(ClaimTypes.Name)?.Value
             ?? user.Identity?.Name
             ?? "Unknown User";
+        CanManageAllReminders = user.IsInRole("Administrator") || user.IsInRole("Sub-Administrator");
+        Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out CurrentUserId);
     }
 
     // ProtectedLocalStorage-backed authentication is restored by Routes after
@@ -116,6 +120,18 @@ else
         {
             IsRefreshing = false;
         }
+    }
+
+    private async Task SetReminderStatusAsync((Guid ReminderId, string Status) update)
+    {
+        await DashboardService.SetReminderStatusAsync(update.ReminderId, update.Status);
+        await RefreshDashboardAsync();
+    }
+
+    private async Task DeleteReminderAsync(Guid reminderId)
+    {
+        await DashboardService.DeleteReminderAsync(reminderId);
+        await RefreshDashboardAsync();
     }
 
     private async Task RunDashboardRefreshLoopAsync(CancellationToken cancellationToken)

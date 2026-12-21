@@ -19,6 +19,11 @@ using CCAP.Application.Features.Patients.Commands.CompleteInsuranceVerification;
 using CCAP.Application.Features.Patients.Commands.UpdatePatient;
 using CCAP.Application.Features.Patients.Commands.UpdatePatientCareLog;
 using CCAP.Application.Features.Patients.Commands.UpdatePatientRemark;
+using CCAP.Application.Features.Patients.Commands.CreatePatientReminder;
+using CCAP.Application.Features.Patients.Commands.SetPatientReminderStatus;
+using CCAP.Application.Features.Patients.Commands.UpdatePatientReminder;
+using CCAP.Application.Features.Patients.Commands.DeletePatientReminder;
+using CCAP.Application.Features.Patients.Queries.GetPatientReminders;
 using CCAP.Application.Features.Patients.Commands.UpdateWorkflowDetails;
 using CCAP.Application.Features.Patients.Queries.GetPatientCareManagement;
 using CCAP.Application.Features.Patients.Queries.GetPatientAuditLog;
@@ -423,6 +428,94 @@ public sealed class PatientsController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpGet("{patientId:guid}/reminders")]
+    [Authorize(Policy = PermissionPolicies.PatientsView)]
+    public async Task<IActionResult> GetPatientReminders(Guid patientId, CancellationToken cancellationToken)
+    {
+        if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        var viewAll = User.IsInRole("Administrator") || User.IsInRole("Sub-Administrator");
+        var reminders = await _sender.Send(new GetPatientRemindersQuery(patientId, userId.Value, viewAll), cancellationToken);
+        return Ok(reminders);
+    }
+
+    [HttpPost("{patientId:guid}/reminders")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> CreatePatientReminder(Guid patientId, [FromBody] CreatePatientReminderRequest request, CancellationToken cancellationToken)
+    {
+        if (!CanManagePatientReminders()) return Forbid();
+        if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        try
+        {
+            var reminderId = await _sender.Send(new CreatePatientReminderCommand(patientId, userId.Value, request.Title, request.DueDate), cancellationToken);
+            return Ok(new { PatientReminderId = reminderId });
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    [HttpPut("reminders/{reminderId:guid}/status")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> SetPatientReminderStatus(Guid reminderId, [FromBody] SetPatientReminderStatusRequest request, CancellationToken cancellationToken)
+    {
+        if (!CanManagePatientReminders()) return Forbid();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        try
+        {
+            await _sender.Send(new SetPatientReminderStatusCommand(reminderId, userId.Value, request.Status), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (InvalidOperationException ex) { return BadRequest(ex.Message); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    [HttpPut("reminders/{reminderId:guid}")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> UpdatePatientReminder(Guid reminderId, [FromBody] UpdatePatientReminderRequest request, CancellationToken cancellationToken)
+    {
+        if (!CanManagePatientReminders()) return Forbid();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        try
+        {
+            await _sender.Send(new UpdatePatientReminderCommand(reminderId, userId.Value, request.Title, request.DueDate), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    [HttpDelete("reminders/{reminderId:guid}")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> DeletePatientReminder(Guid reminderId, CancellationToken cancellationToken)
+    {
+        if (!CanManagePatientReminders()) return Forbid();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        try
+        {
+            await _sender.Send(new DeletePatientReminderCommand(reminderId, userId.Value), cancellationToken);
+            return NoContent();
+        }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    public sealed record CreatePatientReminderRequest(string Title, DateOnly DueDate);
+    public sealed record SetPatientReminderStatusRequest(string Status);
+    public sealed record UpdatePatientReminderRequest(string Title, DateOnly DueDate);
+
+    private bool CanManagePatientReminders() =>
+        User.IsInRole("Care Coordinator") || User.IsInRole("Administrator") || User.IsInRole("Sub-Administrator");
 
     [HttpPut("{patientId:guid}/workflow-details")]
     [Authorize(Policy = PermissionPolicies.PatientsManage)]

@@ -31,7 +31,7 @@
     else
     {
         <PatientTable Patients="PatientList" ShowInternalNotes="true" ShowMrn="false" ShowAssignedPrimaryCC="false"
-                      CanEditRemarks="@CanEditRemarks" OnSaveRemark="SaveRemarkAsync" />
+                      CanEditRemarks="@CanEditRemarks" OnEditPatient="OpenNotesAndRemindersAsync" />
         <div class="patient-pagination d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
     <div class="pagination-info">
         Showing @StartItem to @EndItem of @(Result?.TotalCount ?? 0) patients
@@ -73,6 +73,17 @@
         </nav>
     </div>
 </div>
+
+@if (SelectedPatient is not null)
+{
+    <PatientNotesReminderModal Patient="@SelectedPatient" Reminders="@SelectedPatientReminders"
+                               CanEditNotes="@CanEditRemarks" CanManageReminders="@CanManageReminders"
+                               CanManageAll="@CanManageAllReminders" CurrentUserId="@CurrentUserId"
+                               IsLoading="@IsLoadingReminders" LoadError="@ReminderLoadError" OnClose="CloseNotesAndReminders"
+                               OnSaveRemark="SaveRemarkAsync" OnAddReminder="AddReminderAsync"
+                               OnSetReminderStatus="SetReminderStatusAsync" OnUpdateReminder="UpdateReminderAsync"
+                               OnDeleteReminder="DeleteReminderAsync" />
+}
     }
 </div>
 
@@ -86,6 +97,13 @@
     private string? ErrorMessage;
     private bool IsAdministrator;
     private bool CanEditRemarks;
+    private bool CanManageReminders;
+    private bool CanManageAllReminders;
+    private Guid CurrentUserId;
+    private bool IsLoadingReminders;
+    private string? ReminderLoadError;
+    private PatientListItem? SelectedPatient;
+    private List<PatientReminderModel> SelectedPatientReminders = [];
     private List<UserDto> CareCoordinators = [];
     private string? CoordinatorLoadError;
 
@@ -104,6 +122,9 @@
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         IsAdministrator = authState.User.IsInRole("Administrator") || authState.User.HasClaim("permission", "patients.view.all");
         CanEditRemarks = authState.User.HasClaim("permission", "patients.manage");
+        CurrentUserId = Guid.TryParse(authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId) ? userId : Guid.Empty;
+        CanManageAllReminders = authState.User.IsInRole("Administrator") || authState.User.IsInRole("Sub-Administrator");
+        CanManageReminders = (CanManageAllReminders || authState.User.IsInRole("Care Coordinator")) && CanEditRemarks;
         if (IsAdministrator)
         {
             try
@@ -158,13 +179,70 @@
         await LoadAsync();
     }
 
-    private async Task SaveRemarkAsync((Guid PatientId, string Remark) update)
+    private async Task SaveRemarkAsync(string remark)
     {
-        await PatientService.UpdateRemarkAsync(update.PatientId, update.Remark);
+        if (SelectedPatient is null) return;
+        await PatientService.UpdateRemarkAsync(SelectedPatient.PatientId, remark);
+        SelectedPatient.InternalNotes = remark;
+    }
 
-        var patient = PatientList.FirstOrDefault(item => item.PatientId == update.PatientId);
-        if (patient is not null)
-            patient.InternalNotes = update.Remark;
+    private async Task OpenNotesAndRemindersAsync(PatientListItem patient)
+    {
+        SelectedPatient = patient;
+        SelectedPatientReminders = [];
+        IsLoadingReminders = true;
+        ReminderLoadError = null;
+        try { SelectedPatientReminders = await PatientService.GetRemindersAsync(patient.PatientId); }
+        catch (Exception) { ReminderLoadError = "Reminders could not be loaded. Close this window and try again."; }
+        finally { IsLoadingReminders = false; }
+    }
+
+    private void CloseNotesAndReminders()
+    {
+        SelectedPatient = null;
+        SelectedPatientReminders = [];
+        ReminderLoadError = null;
+    }
+
+    private async Task AddReminderAsync((string Title, DateOnly DueDate) reminder)
+    {
+        if (SelectedPatient is null) return;
+        var reminderId = await PatientService.AddReminderAsync(SelectedPatient.PatientId, reminder.Title, reminder.DueDate, CurrentUserId);
+        SelectedPatientReminders.Add(new PatientReminderModel
+        {
+            PatientReminderId = reminderId,
+            PatientId = SelectedPatient.PatientId,
+            PatientName = SelectedPatient.Name,
+            Title = reminder.Title,
+            DueDate = reminder.DueDate,
+            Status = "Pending",
+            AssignedTo = "You",
+            AssignedToUserId = CurrentUserId
+        });
+    }
+
+    private async Task SetReminderStatusAsync((Guid ReminderId, string Status) update)
+    {
+        await PatientService.SetReminderStatusAsync(update.ReminderId, update.Status);
+        var reminder = SelectedPatientReminders.FirstOrDefault(x => x.PatientReminderId == update.ReminderId);
+        if (reminder is not null) reminder.Status = update.Status;
+    }
+
+    private async Task UpdateReminderAsync((Guid ReminderId, string Title, DateOnly DueDate) update)
+    {
+        await PatientService.UpdateReminderAsync(update.ReminderId, update.Title, update.DueDate);
+        var reminder = SelectedPatientReminders.FirstOrDefault(x => x.PatientReminderId == update.ReminderId);
+        if (reminder is not null)
+        {
+            reminder.Title = update.Title;
+            reminder.DueDate = update.DueDate;
+        }
+    }
+
+    private async Task DeleteReminderAsync(Guid reminderId)
+    {
+        await PatientService.DeleteReminderAsync(reminderId);
+        SelectedPatientReminders.RemoveAll(x => x.PatientReminderId == reminderId);
     }
 
     private async Task GoToPage(int page)

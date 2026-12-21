@@ -10,10 +10,12 @@ public sealed class DashboardRepository : IDashboardRepository
     private readonly AppDbContext _db;
 
     private readonly IAnnouncementRepository _announcementRepository;
-    public DashboardRepository(AppDbContext db, IAnnouncementRepository announcementRepository)
+    private readonly IPatientReminderRepository _patientReminders;
+    public DashboardRepository(AppDbContext db, IAnnouncementRepository announcementRepository, IPatientReminderRepository patientReminders)
     {
         _db = db;
         _announcementRepository = announcementRepository;
+        _patientReminders = patientReminders;
     }
 
     public async Task<DashboardDto> GetDashboardAsync(
@@ -32,8 +34,9 @@ public sealed class DashboardRepository : IDashboardRepository
             .Select(x => x.Role.RoleName)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var isAdministrator = string.Equals(
-            roleName, "Administrator", StringComparison.OrdinalIgnoreCase);
+        var canViewAllReminders = string.Equals(roleName, "Administrator", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(roleName, "Sub-Administrator", StringComparison.OrdinalIgnoreCase);
+        var isAdministrator = string.Equals(roleName, "Administrator", StringComparison.OrdinalIgnoreCase);
 
         var visibleOpenTasks = _db.PatientTasks
             .AsNoTracking()
@@ -175,6 +178,19 @@ public sealed class DashboardRepository : IDashboardRepository
                         })
                         .ToList();
 
+        var reminders = await _patientReminders.GetForDashboardAsync(userId, canViewAllReminders, cancellationToken);
+        var dashboardReminders = reminders.Select(x => new PatientReminderDto
+        {
+            PatientReminderId = x.PatientReminderId,
+            PatientId = x.PatientId,
+            PatientName = $"{x.Patient.FirstName} {x.Patient.LastName}".Trim(),
+            Title = x.Title,
+            DueDate = x.DueDate,
+            Status = x.Status,
+            AssignedTo = $"{x.AssignedToUser.FirstName} {x.AssignedToUser.LastName}".Trim(),
+            AssignedToUserId = x.AssignedToUserId
+        }).ToList();
+
         // =========================================================
         // RESULT
         // =========================================================
@@ -195,7 +211,8 @@ public sealed class DashboardRepository : IDashboardRepository
 
             UpcomingVisits = visits,
 
-            Announcements = dashboardAnnouncements
+            Announcements = dashboardAnnouncements,
+            PatientReminders = dashboardReminders
         };
     }
 

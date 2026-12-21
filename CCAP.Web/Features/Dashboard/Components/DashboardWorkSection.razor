@@ -1,0 +1,81 @@
+@using CCAP.Web.Features.Dashboard.Models
+
+<section class="dashboard-work-grid" aria-label="Outstanding compliance tasks and patient reminders">
+    <div class="dashboard-task-column"><TaskSection Tasks="Tasks" /></div>
+    <aside class="patient-reminder-panel" aria-labelledby="patient-reminders-heading">
+        <div class="patient-reminder-panel-header">
+            <div><h2 id="patient-reminders-heading">Patient reminders</h2><p>Personal follow-ups linked to patients</p></div>
+            <span class="patient-reminder-notifier" role="img" aria-label="@DueReminderCount pending patient reminders">
+                <span class="patient-reminder-notifier-icon" aria-hidden="true">!</span>
+                <span class="patient-reminder-notifier-count" aria-hidden="true">@DueReminderCount</span>
+            </span>
+        </div>
+        <label class="patient-reminder-search-label" for="patient-reminder-search">Find a patient</label>
+        <input id="patient-reminder-search" class="form-control patient-reminder-search" type="search" placeholder="Search patient name" @bind="SearchText" @bind:event="oninput" />
+        <div class="patient-reminder-panel-list">
+            @if (FilteredReminders.Count == 0)
+            {
+                <p class="patient-reminder-panel-empty">@(string.IsNullOrWhiteSpace(SearchText) ? "No patient reminders." : "No patients match that name.")</p>
+            }
+            else
+            {
+                @foreach (var reminder in FilteredReminders)
+                {
+                    <article class="patient-reminder-card">
+                        <div class="patient-reminder-card-main">
+                            <strong>@reminder.PatientName</strong>
+                            <p>@reminder.Title</p>
+                        </div>
+                        <div class="patient-reminder-card-side">
+                            <time class="patient-reminder-date" datetime="@reminder.DueDate.ToString("yyyy-MM-dd")">@reminder.DueDate.ToString("MMM d, yyyy")</time>
+                            @if (CCAP.Web.Features.Patients.Models.PatientReminderDatePresentation.GetUrgencyLabel(reminder.DueDate, reminder.Status) is { } urgencyLabel)
+                            {
+                                <span class="patient-reminder-urgency urgency-@CCAP.Web.Features.Patients.Models.PatientReminderDatePresentation.GetUrgencyClass(reminder.DueDate)">@urgencyLabel</span>
+                            }
+                            <span class="patient-reminder-status-pill status-pending">Pending</span>
+                        </div>
+                        @if (CanManageAllReminders || reminder.AssignedToUserId == CurrentUserId)
+                        {
+                            @if (_confirmDeleteId == reminder.PatientReminderId)
+                            {
+                                <div class="patient-reminder-delete-confirm"><span>Delete this reminder?</span><button type="button" class="btn btn-sm btn-danger" @onclick="() => DeleteReminderAsync(reminder.PatientReminderId)">Delete</button><button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CancelDelete">Keep it</button></div>
+                            }
+                            else
+                            {
+                                <div class="patient-reminder-card-actions">
+                                    <button type="button" class="btn btn-sm btn-success" @onclick='() => OnStatusChange.InvokeAsync((reminder.PatientReminderId, "Completed"))'>Done</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick='() => OnStatusChange.InvokeAsync((reminder.PatientReminderId, "Cancelled"))'>Cancel</button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => ConfirmDelete(reminder.PatientReminderId)">Delete</button>
+                                </div>
+                            }
+                        }
+                        else { <small>Added by: @reminder.AssignedTo</small> }
+                    </article>
+                }
+            }
+        </div>
+    </aside>
+</section>
+
+@code {
+    [Parameter] public IEnumerable<MyTaskDto> Tasks { get; set; } = [];
+    [Parameter] public List<PatientReminderModel> Reminders { get; set; } = [];
+    [Parameter] public bool CanManageAllReminders { get; set; }
+    [Parameter] public Guid CurrentUserId { get; set; }
+    [Parameter] public EventCallback<(Guid ReminderId, string Status)> OnStatusChange { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteReminder { get; set; }
+    private string SearchText { get; set; } = string.Empty;
+    private Guid? _confirmDeleteId;
+    private DateOnly Today => CCAP.Web.Features.Patients.Models.PatientReminderDatePresentation.Today;
+    private int DueReminderCount => Reminders.Count(x => x.Status == "Pending");
+    private List<PatientReminderModel> FilteredReminders => Reminders
+        .Where(x => string.IsNullOrWhiteSpace(SearchText) || x.PatientName.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase))
+        .ToList();
+    private void ConfirmDelete(Guid reminderId) => _confirmDeleteId = reminderId;
+    private void CancelDelete() => _confirmDeleteId = null;
+    private async Task DeleteReminderAsync(Guid reminderId)
+    {
+        await OnDeleteReminder.InvokeAsync(reminderId);
+        _confirmDeleteId = null;
+    }
+}

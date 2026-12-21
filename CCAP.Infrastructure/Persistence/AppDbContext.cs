@@ -37,6 +37,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<PatientAuditLog> PatientAuditLogs => Set<PatientAuditLog>();
     public DbSet<PatientCareLog> PatientCareLogs => Set<PatientCareLog>();
     public DbSet<PatientOrderManagementEntry> PatientOrderManagementEntries => Set<PatientOrderManagementEntry>();
+    public DbSet<PatientReminder> PatientReminders => Set<PatientReminder>();
     public DbSet<PatientImportBatch> PatientImportBatches => Set<PatientImportBatch>();
     public DbSet<PatientImportRow> PatientImportRows => Set<PatientImportRow>();
     public DbSet<ReferralImportBatch> ReferralImportBatches => Set<ReferralImportBatch>();
@@ -494,6 +495,20 @@ public sealed class AppDbContext : DbContext
             e.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.PatientId, x.DueDate });
+        });
+
+        modelBuilder.Entity<PatientReminder>(e =>
+        {
+            e.ToTable("PatientReminders");
+            e.HasKey(x => x.PatientReminderId);
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.Property(x => x.DueDate).HasColumnType("date").IsRequired();
+            e.Property(x => x.CreatedAt).HasColumnType("datetime2").IsRequired();
+            e.Property(x => x.UpdatedAt).HasColumnType("datetime2").IsRequired();
+            e.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.AssignedToUser).WithMany().HasForeignKey(x => x.AssignedToUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.AssignedToUserId, x.Status, x.DueDate });
         });
 
         modelBuilder.Entity<PatientAuditLog>(e =>

@@ -1,0 +1,225 @@
+@using CCAP.Web.Features.Patients.Models
+
+<div class="patient-modal-backdrop" role="presentation" @onclick="Close">
+    <section class="patient-reminder-modal" role="dialog" aria-modal="true" aria-labelledby="patient-reminder-title" @onclick:stopPropagation="true">
+        <header class="patient-modal-header">
+            <div>
+                <p class="patient-modal-eyebrow">Patient record</p>
+                <h2 id="patient-reminder-title">Notes and reminders</h2>
+                <p class="patient-modal-patient">@Patient.Name</p>
+            </div>
+            <button type="button" class="patient-modal-close" aria-label="Close" @onclick="Close">×</button>
+        </header>
+
+        <div class="patient-modal-body">
+            @if (CanEditNotes)
+            {
+                <section class="patient-modal-section">
+                    <label for="patient-note">Notes / remarks</label>
+                    <textarea id="patient-note" class="form-control patient-note-input" rows="4" @bind="_remark" @bind:event="oninput" disabled="@_savingNote"></textarea>
+                    <div class="patient-modal-actions">
+                        @if (!string.IsNullOrWhiteSpace(_noteMessage)) { <span class="patient-modal-feedback" role="status">@_noteMessage</span> }
+                        <button class="btn btn-primary patient-modal-button" type="button" disabled="@_savingNote" @onclick="SaveNoteAsync">
+                            @(_savingNote ? "Saving…" : "Save note")
+                        </button>
+                    </div>
+                </section>
+            }
+
+            <section class="patient-modal-section">
+                <div class="patient-reminder-heading">
+                    <div><h3>Patient reminders</h3><p>These reminders are separate from the note above.</p></div>
+                    @if (CanManageReminders) { <span class="reminder-owner-label">@(CanManageAll ? "Manage reminders" : "Your reminders")</span> }
+                    else { <span class="reminder-owner-label">View only</span> }
+                </div>
+
+                @if (IsLoading)
+                {
+                    <p class="patient-modal-empty">Loading reminders…</p>
+                }
+                else if (!string.IsNullOrWhiteSpace(LoadError))
+                {
+                    <p class="patient-modal-error" role="alert">@LoadError</p>
+                }
+                else if (Reminders.Count == 0)
+                {
+                    <p class="patient-modal-empty">No reminders have been added.</p>
+                }
+                else
+                {
+                    <ul class="patient-reminder-list">
+                        @foreach (var reminder in Reminders)
+                        {
+                            <li class="patient-reminder-row">
+                                <div class="patient-reminder-copy">
+                                    <strong>@reminder.Title</strong>
+                                    <time datetime="@reminder.DueDate.ToString("yyyy-MM-dd")">@reminder.DueDate.ToString("MMM d, yyyy")</time>
+                                    @if (CCAP.Web.Features.Patients.Models.PatientReminderDatePresentation.GetUrgencyLabel(reminder.DueDate, reminder.Status) is { } urgencyLabel)
+                                    {
+                                        <span class="patient-reminder-urgency urgency-@CCAP.Web.Features.Patients.Models.PatientReminderDatePresentation.GetUrgencyClass(reminder.DueDate)">@urgencyLabel</span>
+                                    }
+                                    @if (CanManageAll && reminder.AssignedToUserId != CurrentUserId) { <small>Added by: @reminder.AssignedTo</small> }
+                                </div>
+                                @if (CanManageReminders && (CanManageAll || reminder.AssignedToUserId == CurrentUserId))
+                                {
+                                    <div class="patient-reminder-row-side">
+                                        <span class="patient-reminder-status-pill status-@reminder.Status.ToLowerInvariant()">@reminder.Status</span>
+                                        <div class="patient-reminder-actions">
+                                        @if (_confirmDeleteReminderId != reminder.PatientReminderId && _editingReminderId != reminder.PatientReminderId)
+                                        {
+                                            <button type="button" class="btn btn-outline-primary patient-modal-button" @onclick="() => StartEditingReminder(reminder)">Edit</button>
+                                        }
+                                        @if (_confirmDeleteReminderId != reminder.PatientReminderId && reminder.Status == "Pending")
+                                        {
+                                            <button type="button" class="btn btn-success patient-modal-button" @onclick='() => ChangeStatusAsync(reminder.PatientReminderId, "Completed")'>Done</button>
+                                            <button type="button" class="btn btn-outline-secondary patient-modal-button" @onclick='() => ChangeStatusAsync(reminder.PatientReminderId, "Cancelled")'>Cancel</button>
+                                        }
+                                        else if (_confirmDeleteReminderId != reminder.PatientReminderId && reminder.Status == "Completed")
+                                        {
+                                            <button type="button" class="btn btn-outline-primary patient-modal-button" @onclick='() => ChangeStatusAsync(reminder.PatientReminderId, "Pending")'>Reopen</button>
+                                        }
+                                        @if (_confirmDeleteReminderId != reminder.PatientReminderId)
+                                        {
+                                            <button type="button" class="btn btn-outline-danger patient-modal-button" @onclick="() => ConfirmDelete(reminder.PatientReminderId)">Delete</button>
+                                        }
+                                        </div>
+                                    </div>
+                                }
+                                else { <span class="patient-reminder-status-pill status-@reminder.Status.ToLowerInvariant()">@reminder.Status</span> }
+                            </li>
+                            @if (_confirmDeleteReminderId == reminder.PatientReminderId)
+                            {
+                                <li class="patient-reminder-delete-confirm">
+                                    <span>Delete this reminder?</span>
+                                    <button type="button" class="btn btn-danger patient-modal-button" disabled="@_deletingReminder" @onclick="() => DeleteReminderAsync(reminder.PatientReminderId)">@(_deletingReminder ? "Deleting…" : "Delete")</button>
+                                    <button type="button" class="btn btn-outline-secondary patient-modal-button" disabled="@_deletingReminder" @onclick="CancelDelete">Keep reminder</button>
+                                </li>
+                            }
+                            @if (_editingReminderId == reminder.PatientReminderId)
+                            {
+                                <li class="patient-reminder-edit-row">
+                                    <div><label for="edit-reminder-title-@reminder.PatientReminderId">Reminder</label><input id="edit-reminder-title-@reminder.PatientReminderId" class="form-control" maxlength="200" @bind="_editTitle" /></div>
+                                    <div><label for="edit-reminder-date-@reminder.PatientReminderId">Date</label><input id="edit-reminder-date-@reminder.PatientReminderId" class="form-control" type="date" @bind="_editDueDate" /></div>
+                                    <button type="button" class="btn btn-primary patient-modal-button" disabled="@_savingEdit" @onclick="SaveReminderEditAsync">@(_savingEdit ? "Saving…" : "Save")</button>
+                                    <button type="button" class="btn btn-outline-secondary patient-modal-button" disabled="@_savingEdit" @onclick="CancelReminderEdit">Cancel</button>
+                                </li>
+                            }
+                        }
+                    </ul>
+                }
+
+                @if (CanManageReminders)
+                {
+                    <div class="patient-add-reminder">
+                        <h4>Add a reminder</h4>
+                        <div class="patient-reminder-form">
+                            <div><label for="reminder-title">Reminder</label><input id="reminder-title" class="form-control" maxlength="200" placeholder="What should you remember?" @bind="_title" /></div>
+                            <div><label for="reminder-date">Date</label><input id="reminder-date" class="form-control" type="date" @bind="_dueDate" /></div>
+                            <button type="button" class="btn btn-primary patient-modal-button" disabled="@_savingReminder" @onclick="AddReminderAsync">@(_savingReminder ? "Adding…" : "Add reminder")</button>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(_reminderError)) { <p class="patient-modal-error" role="alert">@_reminderError</p> }
+                    </div>
+                }
+            </section>
+        </div>
+
+        <footer class="patient-modal-footer"><button type="button" class="btn btn-outline-secondary patient-modal-button" @onclick="Close">Close</button></footer>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PatientListItem Patient { get; set; } = null!;
+    [Parameter] public List<PatientReminderModel> Reminders { get; set; } = [];
+    [Parameter] public bool CanEditNotes { get; set; }
+    [Parameter] public bool CanManageReminders { get; set; }
+    [Parameter] public bool CanManageAll { get; set; }
+    [Parameter] public Guid CurrentUserId { get; set; }
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public string? LoadError { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<string> OnSaveRemark { get; set; }
+    [Parameter] public EventCallback<(string Title, DateOnly DueDate)> OnAddReminder { get; set; }
+    [Parameter] public EventCallback<(Guid ReminderId, string Status)> OnSetReminderStatus { get; set; }
+    [Parameter] public EventCallback<(Guid ReminderId, string Title, DateOnly DueDate)> OnUpdateReminder { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteReminder { get; set; }
+
+    private string _remark = string.Empty;
+    private string _title = string.Empty;
+    private DateOnly _dueDate = DateOnly.FromDateTime(DateTime.Today);
+    private bool _savingNote, _savingReminder;
+    private bool _savingEdit;
+    private bool _deletingReminder;
+    private Guid? _editingReminderId;
+    private Guid? _confirmDeleteReminderId;
+    private string _editTitle = string.Empty;
+    private DateOnly _editDueDate = DateOnly.FromDateTime(DateTime.Today);
+    private string? _noteMessage, _reminderError;
+    private Guid _loadedPatientId;
+
+    protected override void OnParametersSet()
+    {
+        if (_loadedPatientId == Patient.PatientId) return;
+        _loadedPatientId = Patient.PatientId;
+        _remark = Patient.InternalNotes ?? string.Empty;
+    }
+
+    private async Task SaveNoteAsync()
+    {
+        _savingNote = true;
+        try { await OnSaveRemark.InvokeAsync(_remark.Trim()); _noteMessage = "Note saved."; }
+        catch { _noteMessage = "The note could not be saved. Please try again."; }
+        finally { _savingNote = false; }
+    }
+
+    private async Task AddReminderAsync()
+    {
+        _reminderError = null;
+        if (string.IsNullOrWhiteSpace(_title)) { _reminderError = "Enter a reminder first."; return; }
+        _savingReminder = true;
+        try
+        {
+            await OnAddReminder.InvokeAsync((_title.Trim(), _dueDate));
+            _title = string.Empty;
+            _dueDate = DateOnly.FromDateTime(DateTime.Today);
+        }
+        catch { _reminderError = "The reminder could not be added. Please try again."; }
+        finally { _savingReminder = false; }
+    }
+
+    private Task ChangeStatusAsync(Guid reminderId, string status) => OnSetReminderStatus.InvokeAsync((reminderId, status));
+    private void StartEditingReminder(PatientReminderModel reminder)
+    {
+        _editingReminderId = reminder.PatientReminderId;
+        _editTitle = reminder.Title;
+        _editDueDate = reminder.DueDate;
+    }
+    private void CancelReminderEdit() => _editingReminderId = null;
+    private async Task SaveReminderEditAsync()
+    {
+        if (!_editingReminderId.HasValue) return;
+        _savingEdit = true;
+        _reminderError = null;
+        try
+        {
+            await OnUpdateReminder.InvokeAsync((_editingReminderId.Value, _editTitle.Trim(), _editDueDate));
+            _editingReminderId = null;
+        }
+        catch { _reminderError = "The reminder could not be saved. Please try again."; }
+        finally { _savingEdit = false; }
+    }
+    private void ConfirmDelete(Guid reminderId) => _confirmDeleteReminderId = reminderId;
+    private void CancelDelete() => _confirmDeleteReminderId = null;
+    private async Task DeleteReminderAsync(Guid reminderId)
+    {
+        _deletingReminder = true;
+        _reminderError = null;
+        try
+        {
+            await OnDeleteReminder.InvokeAsync(reminderId);
+            _confirmDeleteReminderId = null;
+        }
+        catch { _reminderError = "The reminder could not be deleted. Please try again."; }
+        finally { _deletingReminder = false; }
+    }
+    private Task Close() => OnClose.InvokeAsync();
+}
