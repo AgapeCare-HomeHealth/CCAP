@@ -16,6 +16,18 @@ namespace CCAP.Web.Features.Dashboard.Models
 
         public string AssignedTo { get; set; } = "";
 
+        public Guid? PrimaryCareCoordinatorId { get; set; }
+
+        public string PrimaryCareCoordinatorName { get; set; } = "";
+
+        public Guid? SecondaryCareCoordinatorId { get; set; }
+
+        public string SecondaryCareCoordinatorName { get; set; } = "";
+
+        public Guid? BackupCareCoordinatorId { get; set; }
+
+        public string BackupCareCoordinatorName { get; set; } = "";
+
         public string AssignedClinician { get; set; } = "Unassigned";
 
         public string CurrentStage { get; set; } = "";

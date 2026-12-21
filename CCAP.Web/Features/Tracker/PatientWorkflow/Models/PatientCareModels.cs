@@ -175,10 +175,22 @@ public sealed class PatientCareProfileDto
     public List<PatientTaskDto> Tasks { get; set; } = [];
 
     public List<PatientCareLogDto> CareLogs { get; set; } = [];
+    public List<PatientOrderManagementEntryDto> OrderManagementEntries { get; set; } = [];
 
     public List<PatientRelatedNoteDto> RelatedNotes { get; set; } = [];
 }
 public sealed class PatientCareLogDto { public Guid PatientCareLogId{get;set;} public string LogType{get;set;}=""; public string Item{get;set;}=""; public decimal? Quantity{get;set;} public string? Unit{get;set;} public DateTime RecordedAt{get;set;} public string? Notes{get;set;} public string? Status{get;set;} public string RecordedBy{get;set;}="System"; }
+
+public sealed class PatientOrderManagementEntryDto
+{
+    public Guid PatientOrderManagementEntryId { get; set; }
+    public string PatientName { get; set; } = string.Empty;
+    public string ActivityType { get; set; } = string.Empty;
+    public DateOnly OrderDate { get; set; }
+    public string Label { get; set; } = string.Empty;
+    public DateOnly DueDate { get; set; }
+    public string Status { get; set; } = string.Empty;
+}
 
 public sealed class PatientRelatedNoteDto
 {

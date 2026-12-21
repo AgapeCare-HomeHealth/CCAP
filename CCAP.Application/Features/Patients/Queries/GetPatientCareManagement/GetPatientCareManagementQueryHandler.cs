@@ -13,16 +13,19 @@ public sealed class GetPatientCareManagementQueryHandler
     private readonly ICallNoteRepository _callNotes;
     private readonly IServiceTypeRepository _serviceTypes;
     private readonly IPatientCareLogRepository _careLogs;
+    private readonly IPatientOrderManagementRepository _orderManagementEntries;
 
     public GetPatientCareManagementQueryHandler(
         IPatientRepository patients,
         ICallNoteRepository callNotes,
-        IServiceTypeRepository serviceTypes, IPatientCareLogRepository careLogs)
+        IServiceTypeRepository serviceTypes, IPatientCareLogRepository careLogs,
+        IPatientOrderManagementRepository orderManagementEntries)
     {
         _patients = patients;
         _callNotes = callNotes;
         _serviceTypes = serviceTypes;
         _careLogs = careLogs;
+        _orderManagementEntries = orderManagementEntries;
     }
 
     public async Task<PatientCareProfileResponseDto?> Handle(
@@ -55,6 +58,7 @@ public sealed class GetPatientCareManagementQueryHandler
         // ========================================================
 
         var careLogs = await _careLogs.GetByPatientIdAsync(patient.PatientId, cancellationToken);
+        var orderManagementEntries = await _orderManagementEntries.GetByPatientIdAsync(patient.PatientId, cancellationToken);
 
         var mappedCareLogs = careLogs.Select(x => new PatientCareLogResponseDto {
             PatientCareLogId = x.PatientCareLogId, LogType = x.LogType, Item = x.Item, Quantity = x.Quantity, Unit = x.Unit,
@@ -328,6 +332,16 @@ public sealed class GetPatientCareManagementQueryHandler
 
             Tasks = tasks,
             CareLogs = mappedCareLogs,
+            OrderManagementEntries = orderManagementEntries.Select(entry => new PatientOrderManagementEntryResponseDto
+            {
+                PatientOrderManagementEntryId = entry.PatientOrderManagementEntryId,
+                PatientName = entry.PatientName,
+                ActivityType = entry.ActivityType,
+                OrderDate = entry.OrderDate,
+                Label = entry.Label,
+                DueDate = entry.DueDate,
+                Status = entry.Status
+            }).ToList(),
             RelatedNotes = relatedNotes.OrderByDescending(x => x.Date ?? DateTime.MinValue).ToList()
         };
     }

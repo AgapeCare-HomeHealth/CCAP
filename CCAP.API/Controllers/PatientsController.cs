@@ -4,13 +4,26 @@ using CCAP.Application.Features.Patients.Commands.AddCallNote;
 using CCAP.Application.Features.Patients.Commands.AddServiceOrder;
 using CCAP.Application.Features.Patients.Commands.AddCareLog;
 using CCAP.Application.Features.Patients.Commands.ArchivePatient;
+using CCAP.Application.Features.Patients.Commands.DeletePatient;
+using CCAP.Application.Features.Patients.Commands.DeletePatientCareLog;
+using CCAP.Application.Features.Patients.Commands.CreatePatientOrderManagementEntry;
+using CCAP.Application.Features.Patients.Commands.UpdatePatientOrderManagementEntry;
+using CCAP.Application.Features.Patients.Commands.DeletePatientOrderManagementEntry;
+using CCAP.Application.Features.Patients.Commands.DeletePatientServiceOrder;
+using CCAP.Application.Features.Patients.Commands.MarkPatientNonAdmit;
 using CCAP.Application.Features.Patients.Commands.CompleteCare;
 using CCAP.Application.Features.Patients.Commands.CompleteSoc;
 using CCAP.Application.Features.Patients.Commands.ScheduleSoc;
 using CCAP.Application.Features.Patients.Commands.UpdateInsurance;
 using CCAP.Application.Features.Patients.Commands.CompleteInsuranceVerification;
 using CCAP.Application.Features.Patients.Commands.UpdatePatient;
+using CCAP.Application.Features.Patients.Commands.UpdatePatientCareLog;
 using CCAP.Application.Features.Patients.Commands.UpdatePatientRemark;
+using CCAP.Application.Features.Patients.Commands.CreatePatientReminder;
+using CCAP.Application.Features.Patients.Commands.SetPatientReminderStatus;
+using CCAP.Application.Features.Patients.Commands.UpdatePatientReminder;
+using CCAP.Application.Features.Patients.Commands.DeletePatientReminder;
+using CCAP.Application.Features.Patients.Queries.GetPatientReminders;
 using CCAP.Application.Features.Patients.Commands.UpdateWorkflowDetails;
 using CCAP.Application.Features.Patients.Queries.GetPatientCareManagement;
 using CCAP.Application.Features.Patients.Queries.GetPatientAuditLog;
@@ -193,16 +206,15 @@ public sealed class PatientsController : ControllerBase
             return NotFound();
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdValue, out var currentUserId)) return Unauthorized();
-        if (string.IsNullOrWhiteSpace(request.Item)) return BadRequest("Item / Description is required.");
-        var log = await _db.PatientCareLogs.FirstOrDefaultAsync(x => x.PatientId == patientId && x.PatientCareLogId == logId, cancellationToken);
-        if (log is null) return NotFound();
-        if (log.LogType == "Wound Supply" && string.IsNullOrWhiteSpace(request.Status)) return BadRequest("Supply status is required.");
-        var before = System.Text.Json.JsonSerializer.Serialize(new { log.Item, log.Quantity, log.Unit, log.Notes, log.Status });
-        log.Update(request.Item, request.Quantity, request.Unit, request.Notes, request.Status);
-        _db.PatientAuditLogs.Add(new CCAP.Domain.Entities.PatientAuditLog(patientId, currentUserId, "PatientCareLog", logId.ToString(), "UPDATE", before,
-            System.Text.Json.JsonSerializer.Serialize(new { request.Item, request.Quantity, request.Unit, request.Notes, request.Status }), "Care log updated."));
-        await _db.SaveChangesAsync(cancellationToken);
-        return NoContent();
+        try
+        {
+            await _sender.Send(new UpdatePatientCareLogCommand(
+                patientId, logId, currentUserId, request.Item, request.Quantity, request.Unit, request.Notes, request.Status),
+                cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
     }
 
     [HttpDelete("{patientId:guid}/care-logs/{logId:guid}")]
@@ -213,13 +225,75 @@ public sealed class PatientsController : ControllerBase
             return NotFound();
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdValue, out var currentUserId)) return Unauthorized();
-        var log = await _db.PatientCareLogs.FirstOrDefaultAsync(x => x.PatientId == patientId && x.PatientCareLogId == logId, cancellationToken);
-        if (log is null) return NotFound();
-        _db.PatientAuditLogs.Add(new CCAP.Domain.Entities.PatientAuditLog(patientId, currentUserId, "PatientCareLog", logId.ToString(), "DELETE",
-            System.Text.Json.JsonSerializer.Serialize(new { log.LogType, log.Item, log.Quantity, log.Status }), null, "Care log deleted."));
-        _db.PatientCareLogs.Remove(log);
-        await _db.SaveChangesAsync(cancellationToken);
-        return NoContent();
+        try
+        {
+            await _sender.Send(new DeletePatientCareLogCommand(patientId, logId, currentUserId), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
+    [HttpPost("{patientId:guid}/order-management")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> CreateOrderManagementEntry(
+        Guid patientId,
+        PatientOrderManagementEntryRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
+        var currentUserId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!currentUserId.HasValue) return Unauthorized();
+        try
+        {
+            var id = await _sender.Send(new CreatePatientOrderManagementEntryCommand(
+                patientId, currentUserId.Value, request.PatientName, request.ActivityType,
+                request.OrderDate, request.Label, request.DueDate, request.Status), cancellationToken);
+            return Ok(new { PatientOrderManagementEntryId = id });
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
+    [HttpPut("{patientId:guid}/order-management/{entryId:guid}")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> UpdateOrderManagementEntry(
+        Guid patientId,
+        Guid entryId,
+        PatientOrderManagementEntryRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
+        var currentUserId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!currentUserId.HasValue) return Unauthorized();
+        try
+        {
+            await _sender.Send(new UpdatePatientOrderManagementEntryCommand(
+                patientId, entryId, currentUserId.Value, request.PatientName, request.ActivityType,
+                request.OrderDate, request.Label, request.DueDate, request.Status), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
+    [HttpDelete("{patientId:guid}/order-management/{entryId:guid}")]
+    [Authorize(Policy = PermissionPolicies.PatientRecordsDelete)]
+    public async Task<IActionResult> DeleteOrderManagementEntry(
+        Guid patientId,
+        Guid entryId,
+        CancellationToken cancellationToken)
+    {
+        if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
+        var currentUserId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!currentUserId.HasValue) return Unauthorized();
+        try
+        {
+            await _sender.Send(new DeletePatientOrderManagementEntryCommand(patientId, entryId, currentUserId.Value), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
     }
 
     [HttpPost("{patientId:guid}/service-orders")]
@@ -255,19 +329,13 @@ public sealed class PatientsController : ControllerBase
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdValue, out var currentUserId)) return Unauthorized();
 
-        var order = await _db.PatientServiceOrders
-            .Include(x => x.Patient)
-            .Include(x => x.ServiceType)
-            .FirstOrDefaultAsync(x => x.PatientId == patientId && x.PatientServiceOrderId == orderId, cancellationToken);
-        if (order is null) return NotFound();
-
-        _db.PatientAuditLogs.Add(new CCAP.Domain.Entities.PatientAuditLog(
-            patientId, currentUserId, "PatientServiceOrder", orderId.ToString(), "DELETE",
-            System.Text.Json.JsonSerializer.Serialize(new { order.ServiceType.Name, order.Status, order.Frequency }),
-            null, "Service order deleted."));
-        _db.PatientServiceOrders.Remove(order);
-        await _db.SaveChangesAsync(cancellationToken);
-        return NoContent();
+        try
+        {
+            await _sender.Send(new DeletePatientServiceOrderCommand(patientId, orderId, currentUserId), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
     }
 
     [HttpPost("{patientId:guid}/complete-care")]
@@ -361,6 +429,94 @@ public sealed class PatientsController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("{patientId:guid}/reminders")]
+    [Authorize(Policy = PermissionPolicies.PatientsView)]
+    public async Task<IActionResult> GetPatientReminders(Guid patientId, CancellationToken cancellationToken)
+    {
+        if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        var viewAll = User.IsInRole("Administrator") || User.IsInRole("Sub-Administrator");
+        var reminders = await _sender.Send(new GetPatientRemindersQuery(patientId, userId.Value, viewAll), cancellationToken);
+        return Ok(reminders);
+    }
+
+    [HttpPost("{patientId:guid}/reminders")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> CreatePatientReminder(Guid patientId, [FromBody] CreatePatientReminderRequest request, CancellationToken cancellationToken)
+    {
+        if (!CanManagePatientReminders()) return Forbid();
+        if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        try
+        {
+            var reminderId = await _sender.Send(new CreatePatientReminderCommand(patientId, userId.Value, request.Title, request.DueDate), cancellationToken);
+            return Ok(new { PatientReminderId = reminderId });
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    [HttpPut("reminders/{reminderId:guid}/status")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> SetPatientReminderStatus(Guid reminderId, [FromBody] SetPatientReminderStatusRequest request, CancellationToken cancellationToken)
+    {
+        if (!CanManagePatientReminders()) return Forbid();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        try
+        {
+            await _sender.Send(new SetPatientReminderStatusCommand(reminderId, userId.Value, request.Status), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (InvalidOperationException ex) { return BadRequest(ex.Message); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    [HttpPut("reminders/{reminderId:guid}")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> UpdatePatientReminder(Guid reminderId, [FromBody] UpdatePatientReminderRequest request, CancellationToken cancellationToken)
+    {
+        if (!CanManagePatientReminders()) return Forbid();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        try
+        {
+            await _sender.Send(new UpdatePatientReminderCommand(reminderId, userId.Value, request.Title, request.DueDate), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    [HttpDelete("reminders/{reminderId:guid}")]
+    [Authorize(Policy = PermissionPolicies.PatientsManage)]
+    public async Task<IActionResult> DeletePatientReminder(Guid reminderId, CancellationToken cancellationToken)
+    {
+        if (!CanManagePatientReminders()) return Forbid();
+        var userId = await ResolveCurrentUserIdAsync(cancellationToken);
+        if (!userId.HasValue) return Unauthorized();
+        try
+        {
+            await _sender.Send(new DeletePatientReminderCommand(reminderId, userId.Value), cancellationToken);
+            return NoContent();
+        }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    public sealed record CreatePatientReminderRequest(string Title, DateOnly DueDate);
+    public sealed record SetPatientReminderStatusRequest(string Status);
+    public sealed record UpdatePatientReminderRequest(string Title, DateOnly DueDate);
+
+    private bool CanManagePatientReminders() =>
+        User.IsInRole("Care Coordinator") || User.IsInRole("Administrator") || User.IsInRole("Sub-Administrator");
+
     [HttpPut("{patientId:guid}/workflow-details")]
     [Authorize(Policy = PermissionPolicies.PatientsManage)]
     public async Task<IActionResult> UpdateWorkflowDetails(Guid patientId, [FromBody] UpdateWorkflowDetailsRequest request, CancellationToken cancellationToken)
@@ -449,25 +605,26 @@ public sealed class PatientsController : ControllerBase
         if (!await CanAccessPatientAsync(patientId, cancellationToken)) return NotFound();
         var userId = await ResolveCurrentUserIdAsync(cancellationToken);
         if (!userId.HasValue) return Unauthorized();
-        var patient = await _db.Patients.FirstOrDefaultAsync(p => p.PatientId == patientId, cancellationToken);
-        if (patient is null) return NotFound();
-        patient.MarkNonAdmit(userId.Value);
-        _db.PatientAuditLogs.Add(new CCAP.Domain.Entities.PatientAuditLog(patientId, userId.Value, "Patient", patientId.ToString(), "UPDATE", null, System.Text.Json.JsonSerializer.Serialize(new { FinalStatus = "Non-Admit", Status = "Archived" }), "Patient marked as Non-Admit."));
-        await _db.SaveChangesAsync(cancellationToken);
-        return NoContent();
+        try
+        {
+            await _sender.Send(new MarkPatientNonAdmitCommand(patientId, userId.Value), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
     }
 
     [HttpDelete("{patientId:guid}")]
     [Authorize(Policy = PermissionPolicies.PatientsDelete)]
     public async Task<IActionResult> DeletePatient(Guid patientId, CancellationToken cancellationToken)
     {
-        var patient = await _db.Patients.Include(p => p.Referrals).FirstOrDefaultAsync(p => p.PatientId == patientId, cancellationToken);
-        if (patient is null) return NotFound();
-        // Referral.Patient is configured Restrict; remove referral rows first. Other patient-owned records cascade.
-        _db.Referrals.RemoveRange(patient.Referrals);
-        _db.Patients.Remove(patient);
-        await _db.SaveChangesAsync(cancellationToken);
-        return NoContent();
+        try
+        {
+            await _sender.Send(new DeletePatientCommand(patientId), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (KeyNotFoundException) { return NotFound(); }
     }
 
     [HttpGet("{patientId:guid}/care-management")]
@@ -616,3 +773,13 @@ public sealed class PatientsController : ControllerBase
 
 }
 public sealed class UpdatePatientCareLogRequest { public string Item { get; set; } = ""; public decimal? Quantity { get; set; } public string? Unit { get; set; } public string? Notes { get; set; } public string? Status { get; set; } }
+
+public sealed class PatientOrderManagementEntryRequest
+{
+    public string PatientName { get; set; } = string.Empty;
+    public string ActivityType { get; set; } = string.Empty;
+    public DateOnly OrderDate { get; set; }
+    public string Label { get; set; } = string.Empty;
+    public DateOnly DueDate { get; set; }
+    public string Status { get; set; } = string.Empty;
+}

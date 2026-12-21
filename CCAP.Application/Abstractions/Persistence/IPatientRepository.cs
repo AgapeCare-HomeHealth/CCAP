@@ -16,6 +16,14 @@ public interface IPatientRepository
         Guid patientId,
         CancellationToken cancellationToken);
 
+    Task<Patient?> GetByIdForNonAdmitAsync(
+        Guid patientId,
+        CancellationToken cancellationToken);
+
+    Task<Patient?> GetByIdForDeletionAsync(
+        Guid patientId,
+        CancellationToken cancellationToken);
+
     Task<Patient?> GetByMrnAsync(
         string mrn,
         CancellationToken cancellationToken);
@@ -40,4 +48,6 @@ public interface IPatientRepository
         CancellationToken cancellationToken);
 
     void Update(Patient patient);
+
+    void RemoveForDeletion(Patient patient);
 }

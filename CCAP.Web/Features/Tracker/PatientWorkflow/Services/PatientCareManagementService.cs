@@ -48,6 +48,41 @@ public sealed class PatientCareManagementService
         await _api.EnsureSuccessAsync(response, cancellationToken);
     }
 
+    public async Task AddOrderManagementEntryAsync(
+        Guid patientId,
+        PatientOrderManagementEntryDto entry,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _api.PostAsJsonAsync(
+            $"api/patients/{patientId}/order-management",
+            entry,
+            cancellationToken);
+        await _api.EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public async Task UpdateOrderManagementEntryAsync(
+        Guid patientId,
+        PatientOrderManagementEntryDto entry,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _api.PutAsJsonAsync(
+            $"api/patients/{patientId}/order-management/{entry.PatientOrderManagementEntryId}",
+            entry,
+            cancellationToken);
+        await _api.EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public async Task DeleteOrderManagementEntryAsync(
+        Guid patientId,
+        Guid entryId,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _api.DeleteAsync(
+            $"api/patients/{patientId}/order-management/{entryId}",
+            cancellationToken);
+        await _api.EnsureSuccessAsync(response, cancellationToken);
+    }
+
     public async Task UpdateServiceOrderAsync(Guid patientId, Guid orderId, Guid serviceTypeId, string? frequency, CancellationToken cancellationToken = default)
     {
         var response = await _api.PutAsJsonAsync($"api/patients/{patientId}/service-orders/{orderId}", new { PatientId = patientId, ServiceTypeId = serviceTypeId, Frequency = frequency }, cancellationToken);

@@ -67,8 +67,9 @@
                         {
                             <td class="internal-note-cell" @onclick:stopPropagation="true">
                                 <PatientRemarkEditor Remark="@patient.InternalNotes"
+                                                     PatientName="@patient.Name"
                                                      CanEdit="@CanEditRemarks"
-                                                     OnSave="remark => OnSaveRemark.InvokeAsync((patient.PatientId, remark))" />
+                                                     OnEdit="() => OnEditPatient.InvokeAsync(patient)" />
                             </td>
                         }
 
@@ -116,8 +117,7 @@
     [Parameter]
     public bool CanEditRemarks { get; set; }
 
-    [Parameter]
-    public EventCallback<(Guid PatientId, string Remark)> OnSaveRemark { get; set; }
+    [Parameter] public EventCallback<PatientListItem> OnEditPatient { get; set; }
 
     [Parameter]
     public bool ShowMrn { get; set; } = true;
