@@ -26,7 +26,7 @@ The solution has two separately hosted ASP.NET Core applications:
 - **CCAP.API** exposes authenticated HTTP endpoints and a SignalR notification hub.
 - **CCAP.Web** is a server-interactive Blazor application that calls the API.
 
-The product includes patient and referral tracking, referral intake and drafts, patient workflow/compliance records, care management, scheduling calendar and import, patient/referral imports, document extraction, user and role administration, lookup/service type administration, notifications, announcements, and dashboards.
+The product includes patient and referral tracking, referral intake and drafts, patient workflow/compliance records, care management, patient-specific reminders, patient order management, scheduling calendar and import, patient/referral imports, document extraction, user and role administration, lookup/service type administration, notifications, announcements, and dashboards. The dashboard provides task and reminder views; patient reminders can also be managed from the patient's Notes and reminders panel.
 
 CCAP is a coordination/workflow tool. It is not the clinical EMR and should not be described as the source of truth for clinical visit documentation unless that integration is explicitly implemented.
 
@@ -73,7 +73,7 @@ The repository pattern is used for persistence access. Keep handlers dependent o
 
 ## Workflow and data model
 
-The core entities include `Patient`, `Referral`, `ReferralDraft`, `ReferralTrackerEntry`, `ReferralDocument`, `ComplianceRecord`, `Visit`, `PatientTask`, `PatientServiceOrder`, `PatientCareLog`, `PatientAuditLog`, `CallNote`, `Activity`, `ApplicationUser`, `Role`, `Permission`, `LookupOption`, `ServiceType`, `Location`, and `Discipline`. Import batches/rows and notification/announcement entities support their respective features. The current EF model is the definitive list of persisted fields and relationships.
+The core entities include `Patient`, `Referral`, `ReferralDraft`, `ReferralTrackerEntry`, `ReferralDocument`, `ComplianceRecord`, `Visit`, `PatientTask`, `PatientServiceOrder`, `PatientOrderManagementEntry`, `PatientReminder`, `PatientCareLog`, `PatientAuditLog`, `CallNote`, `Activity`, `ApplicationUser`, `Role`, `Permission`, `LookupOption`, `ServiceType`, `Location`, and `Discipline`. Import batches/rows and notification/announcement entities support their respective features. The current EF model is the definitive list of persisted fields and relationships.
 
 The application presents referral intake, insurance, SOC, compliance, care management, documents, communication, timeline/audit, discharge, and scheduling views. Actual workflow operations are implemented as use cases such as insurance verification, SOC scheduling/completion, compliance completion, task completion, care completion, and patient archiving. See `CCAP.Application/Features/Patients` and the patient controllers for the rules enforced by each action.
 
@@ -157,6 +157,10 @@ dotnet ef database update `
   --startup-project CCAP.API
 ```
 
+On an empty database, `database update` applies each pending migration's `Up()` method, creates EF Core's `__EFMigrationsHistory` table (normally under `dbo`), and creates the schema objects in the migration chain, including `dbo.EmployeeNoSequence`. A migration's `Down()` method is used only when rolling back; its delete/drop operations are not run during a normal update.
+
+Employee numbers use the `EMP-0001` format and the `dbo.EmployeeNoSequence` SQL Server sequence. When allocating a number, the application checks the highest numeric `EMP-` value currently stored and advances the sequence past it. This supports importing users with existing employee numbers and leaves gaps below the highest stored number unused; no manual sequence reset is needed after importing those records. If the highest number was deleted before export, the new database cannot infer that historical high-water mark from current user rows alone. Preserve the old sequence's current value during migration if employee numbers must never be reused in that case.
+
 Review generated migration code and the model snapshot before committing. For production, coordinate migration execution with deployment and backup procedures; do not point local tooling at production accidentally. Never reset or drop a database containing data you need.
 
 ## Files, imports, and OCR
@@ -172,7 +176,7 @@ Controllers are in `CCAP.API/Controllers`. Current route groups include:
 | Route group | Area |
 | --- | --- |
 | `/api/auth` | Login and authentication-related actions |
-| `/api/patients` | Patient lists/details, workflow, care management, audit, and patient actions |
+| `/api/patients` | Patient lists/details, workflow, care management, patient reminders and order management, audit, and patient actions |
 | `/api/referrals` | Referral tracker, intake, drafts, and document extraction |
 | `/api/scheduling` | Calendar visits, scheduling actions, and import operations |
 | `/api/patient-import` | Patient import preview, confirm, status, logs, and errors |
