@@ -5,6 +5,7 @@
         Pending,
         Current,
         Completed,
-        NotApplicable
+        NotApplicable,
+        Blocked
     }
 }

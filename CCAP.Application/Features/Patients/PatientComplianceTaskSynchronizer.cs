@@ -11,7 +11,7 @@ namespace CCAP.Application.Features.Patients;
 public static class PatientComplianceTaskSynchronizer
 {
     private static readonly HashSet<string> BackfilledRequirementCodes =
-        new(StringComparer.OrdinalIgnoreCase) { "POC_CREATED", "POC_SIGNED", "ONGOING_DOCS_UPLOADED" };
+        new(StringComparer.OrdinalIgnoreCase) { "POC_CREATED", "POC_SIGNED", "DOCS_UPLOADED_SOC" };
 
     public static async Task EnsureAllAsync(
         Patient patient,
@@ -121,9 +121,10 @@ public static class PatientComplianceTaskSynchronizer
             task.Assign(patient.CoordinatorId.Value);
         }
 
-        var record = records.FirstOrDefault(x =>
+        var isComplete = records.Any(x =>
+            x.IsCompleted &&
             string.Equals(x.RequirementCode, code, StringComparison.OrdinalIgnoreCase));
-        SyncState(task, record?.IsCompleted == true);
+        SyncState(task, isComplete);
     }
 
     private static void SyncState(PatientTask task, bool isComplete)

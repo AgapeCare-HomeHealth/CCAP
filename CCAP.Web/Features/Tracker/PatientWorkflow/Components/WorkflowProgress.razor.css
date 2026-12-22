@@ -148,6 +148,12 @@
     border: 2px solid #d1d5db;
 }
 
+.blocked {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 2px solid #ef4444;
+}
+
 /* ============================
    Line
 ============================ */

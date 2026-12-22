@@ -41,6 +41,15 @@
 
                         <td>
                             <PatientStatusBadge Status="@patient.Status" />
+                            @if (ShowOutstandingCount)
+                            {
+                                <div class="mt-1">
+                                    <span class="badge rounded-pill @(patient.OutstandingItemCount > 0 ? "bg-danger" : "bg-success")"
+                                          title="@($"{patient.OutstandingItemCount} outstanding checklist items")">
+                                        Outstanding: @patient.OutstandingItemCount
+                                    </span>
+                                </div>
+                            }
                         </td>
 
                         <td>
@@ -101,6 +110,9 @@
 
     [Parameter]
     public bool ShowInternalNotes { get; set; }
+
+    [Parameter]
+    public bool ShowOutstandingCount { get; set; }
 
     [Parameter]
     public bool CanEditRemarks { get; set; }

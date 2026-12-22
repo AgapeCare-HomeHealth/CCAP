@@ -35,9 +35,13 @@ public sealed class CompleteInsuranceVerificationCommandHandler : IRequestHandle
 
         var complianceRecords = await _compliance.GetByPatientAsync(request.PatientId, cancellationToken);
         if (patient.Referrals.Count > 0 &&
-            PatientWorkflowStageRules.IsGroupComplete(patient, complianceRecords, PatientWorkflowStageRules.Admission))
+            PatientWorkflowStageRules.ShouldBeActiveAfterAdmission(patient, complianceRecords))
         {
             patient.ActivateAfterAdmission();
+        }
+        else if (patient.Referrals.Count > 0)
+        {
+            patient.ReturnToPendingForAdmission();
         }
 
         await PatientComplianceTaskSynchronizer.EnsureAllAsync(patient, _tasks, _compliance, cancellationToken);

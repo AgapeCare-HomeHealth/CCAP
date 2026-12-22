@@ -261,6 +261,24 @@
     font-size: .78rem;
 }
 
+.recertification-cycle-details-row > td {
+    padding-top: 0 !important;
+    border-top: 0;
+}
+
+.recertification-cycle-details {
+    padding: 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.recertification-cycle-heading {
+    margin-bottom: 14px;
+    color: #334155;
+    font-weight: 700;
+}
+
 @media (max-width: 767.98px) {
     .recertification-panel .card-header,
     .recertification-panel .card-body {

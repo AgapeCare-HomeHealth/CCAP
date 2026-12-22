@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\CCAP.Application\CCAP.Application.csproj" />
     <ProjectReference Include="..\CCAP.Domain\CCAP.Domain.csproj" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.11" />
     <PackageReference Include="DocumentFormat.OpenXml" Version="3.3.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
@@ -26,7 +27,6 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Configuration.FileExtensions" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
@@ -45,10 +45,7 @@
       <RapidOcrModelFiles Include="$(NuGetPackageRoot)rapidocrnet\4.2.0\**\ppocrv5_latin_dict.txt" />
     </ItemGroup>
     <MakeDir Directories="$(OutDir)models\v5" Condition="'@(RapidOcrModelFiles)' != ''" />
-    <Copy SourceFiles="@(RapidOcrModelFiles)"
-          DestinationFiles="@(RapidOcrModelFiles->'$(OutDir)models\v5\%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true"
-          Condition="'@(RapidOcrModelFiles)' != ''" />
+    <Copy SourceFiles="@(RapidOcrModelFiles)" DestinationFiles="@(RapidOcrModelFiles->'$(OutDir)models\v5\%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'@(RapidOcrModelFiles)' != ''" />
   </Target>
 
 </Project>

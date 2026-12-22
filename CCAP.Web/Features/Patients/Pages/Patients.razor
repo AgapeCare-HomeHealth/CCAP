@@ -30,7 +30,7 @@
     }
     else
     {
-        <PatientTable Patients="PatientList" ShowInternalNotes="true" ShowMrn="false" ShowAssignedPrimaryCC="false"
+        <PatientTable Patients="PatientList" ShowInternalNotes="true" ShowOutstandingCount="true" ShowMrn="false" ShowAssignedPrimaryCC="false"
                       CanEditRemarks="@CanEditRemarks" OnEditPatient="OpenNotesAndRemindersAsync" />
         <div class="patient-pagination d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
     <div class="pagination-info">
@@ -192,6 +192,8 @@
         SelectedPatientReminders = [];
         IsLoadingReminders = true;
         ReminderLoadError = null;
+        // Render the modal and its loading state before waiting for the API.
+        await InvokeAsync(StateHasChanged);
         try { SelectedPatientReminders = await PatientService.GetRemindersAsync(patient.PatientId); }
         catch (Exception) { ReminderLoadError = "Reminders could not be loaded. Close this window and try again."; }
         finally { IsLoadingReminders = false; }

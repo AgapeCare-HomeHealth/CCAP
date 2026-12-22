@@ -243,7 +243,7 @@ public sealed class PatientImportBackgroundService : BackgroundService
             ("F2FReceived", "F2F_RECEIVED"), ("PCPConfirmed", "PCP_CONFIRMED"),
             ("DMEMedSupply", "DME_MED_SUPPLY"), ("SignedConsents", "SIGNED_CONSENTS"),
             ("NOA", "NOA_FILED"), ("OASISSOCCompliant", "OASIS_SOC_COMPLETE"),
-            ("AVSReceived", "AVS_RECEIVED"),
+            ("AVSReceived", "AVS_RECEIVED"), ("DocsUploadedSOC", "DOCS_UPLOADED_SOC"),
             ("CaseMixIdentified", "CASE_MIX_IDENTIFIED"), ("CaseMixPlotted", "CASE_MIX_PLOTTED"),
             ("QAApprovalPOPOCReadyForFaxing", "QA_APPROVAL"), ("POCCreated", "POC_CREATED"),
             ("POCSigned", "POC_SIGNED"),
@@ -276,9 +276,11 @@ public sealed class PatientImportBackgroundService : BackgroundService
         {
             var status = statuses[mapping.Code];
             if (status is null) continue;
-            var record = records.FirstOrDefault(x => x.RequirementCode.Equals(mapping.Code, StringComparison.OrdinalIgnoreCase));
-            if (record is null) continue;
-            record.SetStatus(status, uploadedBy);
+            var matchingRecords = records
+                .Where(x => x.RequirementCode.Equals(mapping.Code, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            foreach (var record in matchingRecords)
+                record.SetStatus(status, uploadedBy);
             var title = PatientComplianceTaskCatalog.TaskTitle(mapping.Code);
             var task = await db.PatientTasks.FirstOrDefaultAsync(x => x.PatientId == patient.PatientId && x.Title == title, ct);
             if (task is not null && task.Status != PatientTaskStatus.Cancelled)
