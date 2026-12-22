@@ -13,4 +13,6 @@ public interface IServiceTypeRepository
     void Remove(ServiceType serviceType);
     Task<List<PatientServiceOrder>> GetOrdersByPatientIdAsync(Guid patientId, CancellationToken cancellationToken);
     Task AddOrderAsync(PatientServiceOrder order, CancellationToken cancellationToken);
+    Task<PatientServiceOrder?> GetOrderForDeletionAsync(Guid patientId, Guid orderId, CancellationToken cancellationToken);
+    void RemoveOrder(PatientServiceOrder order);
 }

@@ -11,6 +11,20 @@ public sealed class DashboardDto
     public List<UpcomingVisitDto> UpcomingVisits { get; set; } = [];
 
     public List<AnnouncementDto> Announcements { get; set; } = [];
+
+    public List<PatientReminderDto> PatientReminders { get; set; } = [];
+}
+
+public sealed class PatientReminderDto
+{
+    public Guid PatientReminderId { get; set; }
+    public Guid PatientId { get; set; }
+    public string PatientName { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public DateOnly DueDate { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string AssignedTo { get; set; } = string.Empty;
+    public Guid AssignedToUserId { get; set; }
 }
 
 public sealed class WorkStatisticsDto
@@ -39,6 +53,18 @@ public sealed class MyTaskDto
     public DateTime DueDate { get; set; }
 
     public string AssignedTo { get; set; } = string.Empty;
+
+    public Guid? PrimaryCareCoordinatorId { get; set; }
+
+    public string PrimaryCareCoordinatorName { get; set; } = string.Empty;
+
+    public Guid? SecondaryCareCoordinatorId { get; set; }
+
+    public string SecondaryCareCoordinatorName { get; set; } = string.Empty;
+
+    public Guid? BackupCareCoordinatorId { get; set; }
+
+    public string BackupCareCoordinatorName { get; set; } = string.Empty;
 
     public string AssignedClinician { get; set; } = string.Empty;
 

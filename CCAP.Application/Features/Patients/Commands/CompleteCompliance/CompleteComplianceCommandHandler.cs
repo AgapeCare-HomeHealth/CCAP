@@ -37,25 +37,34 @@ public sealed class CompleteComplianceCommandHandler
 
         var requirementCode = request.RequirementCode.Trim().ToUpperInvariant();
 
-        var compliance = await _compliance.GetByPatientAndRequirementAsync(
-            request.PatientId, requirementCode, cancellationToken)
-            ?? throw new KeyNotFoundException(
-                $"Compliance requirement '{requirementCode}' was not found.");
+        var allRecordsAfterUpdate = await _compliance.GetByPatientAsync(request.PatientId, cancellationToken);
+        var matchingRecords = allRecordsAfterUpdate
+            .Where(record => string.Equals(record.RequirementCode, requirementCode, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (matchingRecords.Count == 0)
+            throw new KeyNotFoundException($"Compliance requirement '{requirementCode}' was not found.");
 
-        if (compliance.IsCompleted)
+        if (matchingRecords.All(record => record.IsCompleted))
             return;
+
+        var compliance = matchingRecords.First(record => !record.IsCompleted);
 
         if (string.Equals(requirementCode, "INSURANCE_VERIFICATION", StringComparison.OrdinalIgnoreCase) && !patient.InsuranceVerifiedAt.HasValue)
             patient.VerifyInsurance(request.CompletedByUserId);
 
-        compliance.Complete(request.CompletedByUserId);
+        foreach (var record in matchingRecords.Where(record => !record.IsCompleted))
+            record.Complete(request.CompletedByUserId);
         patient.Activities.Add(new CCAP.Domain.Entities.Activity(patient.PatientId, request.CompletedByUserId, "Compliance", "Compliance completed", $"{requirementCode} marked completed."));
         await _auditLogs.AddAsync(new CCAP.Domain.Entities.PatientAuditLog(patient.PatientId, request.CompletedByUserId, "Compliance", compliance.ComplianceRecordId.ToString(), "UPDATE", "Pending", "Completed", $"{requirementCode} completed."), cancellationToken);
 
-        var allRecordsAfterUpdate = await _compliance.GetByPatientAsync(request.PatientId, cancellationToken);
-        if (patient.Referrals.Count > 0 && patient.InsuranceVerifiedAt.HasValue &&
-            PatientWorkflowStageRules.IsGroupComplete(patient, allRecordsAfterUpdate, PatientWorkflowStageRules.Admission))
-            patient.ActivateAfterAdmission();
+        if (patient.Referrals.Count > 0)
+        {
+            if (patient.InsuranceVerifiedAt.HasValue &&
+                PatientWorkflowStageRules.ShouldBeActiveAfterAdmission(patient, allRecordsAfterUpdate))
+                patient.ActivateAfterAdmission();
+            else
+                patient.ReturnToPendingForAdmission();
+        }
 
         await PatientComplianceTaskSynchronizer.EnsureAsync(patient, requirementCode, _tasks, _compliance, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

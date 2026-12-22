@@ -21,6 +21,10 @@ public class WorkflowStageDto
 
     public bool IsClickable { get; set; }
 
+    public int CompletedItemCount { get; set; }
+
+    public int OutstandingItemCount { get; set; }
+
     public string Route { get; set; } = string.Empty;
 }
 

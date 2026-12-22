@@ -41,6 +41,15 @@
 
                         <td>
                             <PatientStatusBadge Status="@patient.Status" />
+                            @if (ShowOutstandingCount)
+                            {
+                                <div class="mt-1">
+                                    <span class="badge rounded-pill @(patient.OutstandingItemCount > 0 ? "bg-danger" : "bg-success")"
+                                          title="@($"{patient.OutstandingItemCount} outstanding checklist items")">
+                                        Outstanding: @patient.OutstandingItemCount
+                                    </span>
+                                </div>
+                            }
                         </td>
 
                         <td>
@@ -58,8 +67,9 @@
                         {
                             <td class="internal-note-cell" @onclick:stopPropagation="true">
                                 <PatientRemarkEditor Remark="@patient.InternalNotes"
+                                                     PatientName="@patient.Name"
                                                      CanEdit="@CanEditRemarks"
-                                                     OnSave="remark => OnSaveRemark.InvokeAsync((patient.PatientId, remark))" />
+                                                     OnEdit="() => OnEditPatient.InvokeAsync(patient)" />
                             </td>
                         }
 
@@ -102,10 +112,12 @@
     public bool ShowInternalNotes { get; set; }
 
     [Parameter]
-    public bool CanEditRemarks { get; set; }
+    public bool ShowOutstandingCount { get; set; }
 
     [Parameter]
-    public EventCallback<(Guid PatientId, string Remark)> OnSaveRemark { get; set; }
+    public bool CanEditRemarks { get; set; }
+
+    [Parameter] public EventCallback<PatientListItem> OnEditPatient { get; set; }
 
     [Parameter]
     public bool ShowMrn { get; set; } = true;

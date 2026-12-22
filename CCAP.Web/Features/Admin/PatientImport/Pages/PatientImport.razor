@@ -86,7 +86,7 @@
 
     private async Task DownloadTemplateAsync()
     {
-        const string csv = "FirstName,LastName,DateOfBirth,CoordinatorEmail,AssignedClinician,PayorInsurance,PatientStatus,NotesRemarks,CaseMixType,DMEMedSupply,SOCFeedbackFromPatient,TIF,ROC,Recert,PCPPTNotified,DischargeDate,DCFeedbackFromPatient,PreAuthReceived,PROReceived,HPReceived,F2FReceived,PCPConfirmed,SignedConsents,NOA,OASISSOCCompliant,AVSReceived,CaseMixIdentified,CaseMixPlotted,QAApprovalPOPOCReadyForFaxing,POCCreated,POCSigned,OrdersSignedByPhysician,DocsUploaded,DCSummarySigned,NOMNCSigned\r\n";
+        const string csv = "FirstName,LastName,DateOfBirth,CoordinatorEmail,AssignedClinician,PayorInsurance,PatientStatus,NotesRemarks,CaseMixType,DMEMedSupply,SOCFeedbackFromPatient,TIF,ROC,Recert,PCPPTNotified,DischargeDate,DCFeedbackFromPatient,PreAuthReceived,PROReceived,HPReceived,F2FReceived,PCPConfirmed,SignedConsents,NOA,OASISSOCCompliant,AVSReceived,DocsUploadedSOC,CaseMixIdentified,CaseMixPlotted,QAApprovalPOPOCReadyForFaxing,POCCreated,POCSigned,OrdersSignedByPhysician,DocsUploaded,DCSummarySigned,NOMNCSigned\r\n";
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray());
         using var reference = new DotNetStreamReference(stream);
         await JS.InvokeVoidAsync("ccapDownloadStream", "CCAP_Patient_Import_Template.csv", "text/csv;charset=utf-8", reference);

@@ -16,4 +16,5 @@ public sealed record PatientListItemDto(
     DateOnly? RocDate,
     DateOnly? RecertDate,
     DateOnly? TifDate,
-    string InternalNotes);
+    string InternalNotes,
+    int OutstandingItemCount);

@@ -12,6 +12,13 @@ using CCAP.Application.Features.Notifications.Commands.MarkNotificationRead;
 using CCAP.Application.Features.Patients.Commands.AddCallNote;
 using CCAP.Application.Features.Patients.Commands.AddServiceOrder;
 using CCAP.Application.Features.Patients.Commands.AddCareLog;
+using CCAP.Application.Features.Patients.Commands.DeletePatient;
+using CCAP.Application.Features.Patients.Commands.DeletePatientCareLog;
+using CCAP.Application.Features.Patients.Commands.DeletePatientServiceOrder;
+using CCAP.Application.Features.Patients.Commands.CreatePatientOrderManagementEntry;
+using CCAP.Application.Features.Patients.Commands.UpdatePatientOrderManagementEntry;
+using CCAP.Application.Features.Patients.Commands.DeletePatientOrderManagementEntry;
+using CCAP.Application.Features.Patients.Commands.MarkPatientNonAdmit;
 using CCAP.Application.Features.Patients.Queries.GetPatientAuditLog;
 using CCAP.Application.Features.Patients.Commands.ArchivePatient;
 using CCAP.Application.Features.Patients.Commands.CompleteCare;
@@ -20,6 +27,7 @@ using CCAP.Application.Features.Patients.Commands.CompleteSoc;
 using CCAP.Application.Features.Patients.Commands.ScheduleSoc;
 using CCAP.Application.Features.Patients.Commands.UpdateInsurance;
 using CCAP.Application.Features.Patients.Commands.UpdatePatient;
+using CCAP.Application.Features.Patients.Commands.UpdatePatientCareLog;
 using CCAP.Application.Features.Patients.Commands.UpdatePatientRemark;
 using CCAP.Application.Features.Patients.Commands.UpdateWorkflowDetails;
 using CCAP.Application.Features.Patients.Commands.CompleteTask;
@@ -133,6 +141,14 @@ public static class DependencyInjection
 
         services.AddScoped<IRequestValidator<AddServiceOrderCommand>, AddServiceOrderCommandValidator>();
         services.AddTransient<IRequestValidator<AddCareLogCommand>, AddCareLogCommandValidator>();
+        services.AddTransient<IRequestValidator<UpdatePatientCareLogCommand>, UpdatePatientCareLogCommandValidator>();
+        services.AddTransient<IRequestValidator<DeletePatientCareLogCommand>, DeletePatientCareLogCommandValidator>();
+        services.AddTransient<IRequestValidator<DeletePatientServiceOrderCommand>, DeletePatientServiceOrderCommandValidator>();
+        services.AddTransient<IRequestValidator<CreatePatientOrderManagementEntryCommand>, CreatePatientOrderManagementEntryCommandValidator>();
+        services.AddTransient<IRequestValidator<UpdatePatientOrderManagementEntryCommand>, UpdatePatientOrderManagementEntryCommandValidator>();
+        services.AddTransient<IRequestValidator<DeletePatientOrderManagementEntryCommand>, DeletePatientOrderManagementEntryCommandValidator>();
+        services.AddTransient<IRequestValidator<MarkPatientNonAdmitCommand>, MarkPatientNonAdmitCommandValidator>();
+        services.AddTransient<IRequestValidator<DeletePatientCommand>, DeletePatientCommandValidator>();
 
         services.AddTransient<
             IRequestValidator<ArchivePatientCommand>,

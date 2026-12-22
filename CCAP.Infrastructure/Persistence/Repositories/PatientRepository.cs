@@ -1,4 +1,5 @@
 using CCAP.Application.Abstractions.Persistence;
+using CCAP.Application.Features.Patients;
 using CCAP.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -95,6 +96,22 @@ public sealed class PatientRepository : IPatientRepository
                 x => x.PatientId == patientId,
                 cancellationToken);
     }
+
+    public Task<Patient?> GetByIdForNonAdmitAsync(
+        Guid patientId,
+        CancellationToken cancellationToken) =>
+        _context.Patients.FirstOrDefaultAsync(
+            patient => patient.PatientId == patientId,
+            cancellationToken);
+
+    public Task<Patient?> GetByIdForDeletionAsync(
+        Guid patientId,
+        CancellationToken cancellationToken) =>
+        _context.Patients
+            .Include(patient => patient.Referrals)
+            .FirstOrDefaultAsync(
+                patient => patient.PatientId == patientId,
+                cancellationToken);
 
 
     public async Task<(IReadOnlyList<Patient> Items, int TotalCount)> GetPagedAsync(
@@ -256,5 +273,13 @@ public sealed class PatientRepository : IPatientRepository
         Patient patient)
     {
         _context.Patients.Update(patient);
+    }
+
+    public void RemoveForDeletion(Patient patient)
+    {
+        // Referral.Patient is configured with Restrict, so remove referrals
+        // explicitly before deleting the patient.
+        _context.Referrals.RemoveRange(patient.Referrals);
+        _context.Patients.Remove(patient);
     }
 }

@@ -1,0 +1,253 @@
+.dashboard-work-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.05fr) minmax(320px, .95fr);
+    align-items: stretch;
+    gap: 1rem;
+    width: 100%;
+    min-width: 0;
+    margin: 1rem 0;
+}
+
+.dashboard-task-column {
+    display: flex;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.patient-reminder-panel {
+    display: flex;
+    min-width: 0;
+    min-height: 28rem;
+    flex-direction: column;
+    padding: 1rem;
+    border: 1px solid #e8edf3;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 .25rem .75rem rgba(20, 35, 55, .05);
+}
+
+.patient-reminder-panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.patient-reminder-panel-header h2 {
+    margin: 0;
+    color: #1f2937;
+    font-size: 1.12rem;
+    font-weight: 600;
+}
+
+.patient-reminder-panel-header p {
+    margin: .25rem 0 0;
+    color: #667085;
+}
+
+.patient-reminder-notifier {
+    position: relative;
+    display: grid;
+    width: 50px;
+    height: 50px;
+    flex: none;
+    place-items: center;
+    border: 3px solid #a61b29;
+    border-radius: 50%;
+    background: #e63946;
+    color: #fff;
+    box-shadow: 0 0 0 3px #fbe3e6;
+}
+
+.patient-reminder-notifier-icon {
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.patient-reminder-notifier-count {
+    position: absolute;
+    top: -7px;
+    right: -8px;
+    display: grid;
+    min-width: 22px;
+    height: 22px;
+    place-items: center;
+    padding: 0 4px;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #b42332;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .25);
+}
+
+.patient-reminder-search-label {
+    margin: .9rem 0 .35rem;
+    color: #344054;
+    font-weight: 600;
+}
+
+.patient-reminder-search {
+    min-height: 44px;
+    font-size: 1rem;
+}
+
+.patient-reminder-panel-list {
+    max-height: 34rem;
+    overflow: auto;
+    margin-top: .8rem;
+}
+
+.patient-reminder-panel-empty {
+    padding: 1rem;
+    border-radius: .7rem;
+    background: #f8fafc;
+    color: #667085;
+}
+
+.patient-reminder-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
+    align-items: start;
+    column-gap: 1rem;
+    row-gap: .65rem;
+    padding: .8rem;
+    border: 2px solid #cbd5e1;
+    border-radius: .7rem;
+    background: #fff;
+}
+
+.patient-reminder-card + .patient-reminder-card {
+    margin-top: .65rem;
+}
+
+.patient-reminder-card-main {
+    min-width: 0;
+}
+
+.patient-reminder-card-main strong {
+    display: block;
+    color: #243041;
+}
+
+.patient-reminder-card-main p {
+    margin: .35rem 0 0;
+    color: #344054;
+    overflow-wrap: anywhere;
+}
+
+.patient-reminder-card-side {
+    display: flex;
+    min-width: 130px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .35rem;
+    text-align: right;
+}
+
+.patient-reminder-date {
+    flex: none;
+    color: #667085;
+    font-size: .84rem;
+    font-weight: 700;
+}
+
+.patient-reminder-urgency {
+    display: inline-flex;
+    width: max-content;
+    align-items: center;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.urgency-overdue {
+    background: #fdebed;
+    color: #a61e2b;
+}
+
+.urgency-due-today {
+    background: #fff4d6;
+    color: #805700;
+}
+
+.urgency-coming-soon {
+    background: #e8f1ff;
+    color: #1459a6;
+}
+
+.patient-reminder-status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.patient-reminder-status-pill.status-pending {
+    background: #fff4d6;
+    color: #805700;
+}
+
+.patient-reminder-status-pill.status-completed {
+    background: #e8f7ee;
+    color: #146c43;
+}
+
+.patient-reminder-status-pill.status-cancelled {
+    background: #f2f4f7;
+    color: #475467;
+}
+
+.patient-reminder-card-actions,
+.patient-reminder-delete-confirm {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.patient-reminder-card-actions .btn,
+.patient-reminder-delete-confirm .btn {
+    min-width: 62px;
+    min-height: 40px;
+}
+
+@media (max-width: 1100px) {
+    .dashboard-work-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .patient-reminder-panel {
+        min-height: 0;
+    }
+
+    .patient-reminder-panel-list {
+        max-height: 26rem;
+    }
+}
+
+@media (max-width: 560px) {
+    .patient-reminder-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .patient-reminder-card-side {
+        min-width: 0;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        text-align: left;
+    }
+}

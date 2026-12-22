@@ -1,0 +1,6 @@
+.dashboard-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(.75rem,1.3vw,1.35rem);align-items:start;width:100%;min-width:0}
+.dashboard-bento-header,.dashboard-bento-stats,.dashboard-bento-work,.dashboard-bento-bottom{grid-column:1/-1;min-width:0}
+.dashboard-bento-stats{margin-bottom:0}
+.dashboard-bento-work{width:100%}
+.dashboard-bento-bottom{width:100%}
+@media(max-width:720px){.dashboard-bento{gap:.75rem}.dashboard-bento-stats{margin-inline:-.25rem}.dashboard-bento-work{display:block}}

@@ -25,6 +25,7 @@ public sealed class MockDataStore
     public List<LookupDto> Disciplines { get; } = [];
     public Dictionary<Guid, PatientCareProfileDto> PatientCare { get; } = [];
     public HashSet<Guid> ReadNotificationIds { get; } = [];
+    public List<CCAP.Web.Features.Dashboard.Models.PatientReminderModel> PatientReminders { get; } = [];
 
     public MockDataStore()
     {

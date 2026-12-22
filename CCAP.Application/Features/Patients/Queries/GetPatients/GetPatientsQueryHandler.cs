@@ -51,7 +51,8 @@ public sealed class GetPatientsQueryHandler
             x.TifDate,
             x.Referrals.OrderByDescending(referral => referral.ReferralDate)
                 .Select(referral => referral.InternalNotes)
-                .FirstOrDefault() ?? string.Empty)).ToList();
+                .FirstOrDefault() ?? string.Empty,
+            PatientWorkflowStageRules.CountOutstandingItems(x))).ToList();
 
         return new PagedResult<PatientListItemDto>
         {

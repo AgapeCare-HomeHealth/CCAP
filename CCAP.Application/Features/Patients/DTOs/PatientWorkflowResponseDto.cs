@@ -129,6 +129,10 @@ public sealed class WorkflowStageResponseDto
 
     public bool IsClickable { get; set; }
 
+    public int CompletedItemCount { get; set; }
+
+    public int OutstandingItemCount { get; set; }
+
     public string Route { get; set; } = "";
 }
 
@@ -272,4 +276,14 @@ public sealed class RecertificationRecordResponseDto
     public Guid Id { get; set; }
     public DateOnly? ReceivedDate { get; set; }
     public string? PcpPtNotified { get; set; }
+    public string OngoingCareCaseMixType { get; set; } = "";
+    public DateOnly? OngoingCareTifDate { get; set; }
+    public DateOnly? OngoingCareRocDate { get; set; }
+    public List<RecertificationOngoingCareItemResponseDto> OngoingCareItems { get; set; } = [];
+}
+
+public sealed class RecertificationOngoingCareItemResponseDto
+{
+    public string RequirementCode { get; set; } = "";
+    public string? Status { get; set; }
 }

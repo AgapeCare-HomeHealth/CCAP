@@ -29,8 +29,23 @@ public sealed class UserRepository : IUserRepository
         {
             await using var command = connection.CreateCommand();
 
-            command.CommandText =
-                "SELECT NEXT VALUE FOR dbo.EmployeeNoSequence;";
+            command.CommandText = """
+                DECLARE @MaxEmployeeNumber BIGINT;
+                SELECT @MaxEmployeeNumber =
+                    COALESCE(MAX(TRY_CONVERT(BIGINT, SUBSTRING(EmployeeNo, 5, 20))), 0)
+                FROM dbo.ApplicationUsers
+                WHERE EmployeeNo LIKE N'EMP-%';
+
+                DECLARE @NextEmployeeNumber BIGINT;
+                SELECT @NextEmployeeNumber = NEXT VALUE FOR dbo.EmployeeNoSequence;
+
+                WHILE @NextEmployeeNumber <= @MaxEmployeeNumber
+                BEGIN
+                    SELECT @NextEmployeeNumber = NEXT VALUE FOR dbo.EmployeeNoSequence;
+                END
+
+                SELECT @NextEmployeeNumber;
+                """;
 
             var result = await command.ExecuteScalarAsync(cancellationToken);
 

@@ -18,4 +18,5 @@ public class PatientListItem
     public DateOnly? RecertDate { get; set; }
     public DateOnly? TifDate { get; set; }
     public string InternalNotes { get; set; } = string.Empty;
+    public int OutstandingItemCount { get; set; }
 }
